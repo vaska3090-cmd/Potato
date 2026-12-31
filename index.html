@@ -48,14 +48,14 @@
     .frame.has::after { content: "Tap for Disaster"; position: absolute; bottom: 5px; right: 8px; font-size: 11px; color: #888; background: rgba(0,0,0,0.7); padding: 2px 5px; }
     #previewCanvas { max-width: 100%; max-height: 300px; display: none; }
 
-    /* ГИДРАВЛИЧЕСКИЙ ПРЕСС */
+    /* ГИДРАВЛИЧЕСКИЙ ПРЕСС (открыт и растянут по умолчанию, сжимаешь сам!) */
     .press-stage { display: none; width: 100%; max-width: 440px; flex-direction: column; align-items: center; margin-bottom: 16px; }
     .press-stage.active { display: flex; }
-    .press-chamber { width: 100%; height: 290px; border: 1px dashed #3d3d3d; background: #141414; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14px; overflow: hidden; }
+    .press-chamber { width: 100%; height: 310px; border: 1px dashed #3d3d3d; background: #141414; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14px; overflow: hidden; }
     .press-top-assembly { width: 88%; display: flex; flex-direction: column; align-items: center; z-index: 3; }
-    .press-rod { width: 68px; height: 220px; background: linear-gradient(90deg, #4b4b4b, #bcbcbc 45%, #585858); border-left: 1px solid #2b2b2b; border-right: 1px solid #2b2b2b; }
+    .press-rod { width: 68px; height: 240px; background: linear-gradient(90deg, #4b4b4b, #bcbcbc 45%, #585858); border-left: 1px solid #2b2b2b; border-right: 1px solid #2b2b2b; }
     .press-plate { width: 100%; height: 18px; background: linear-gradient(180deg, #9d9d9d, #5e5e5e 60%, #3d3d3d); border: 1px solid #222; border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,0.7); }
-    .press-img-box { width: 82%; height: 185px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0d0d0d; position: relative; }
+    .press-img-box { width: 82%; height: 215px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0d0d0d; position: relative; }
     .press-ph { color: #666; font-size: 14px; position: absolute; pointer-events: none; }
     #pressCanvas { width: 100%; height: 100%; display: block; }
     .press-bottom-assembly { width: 88%; display: flex; flex-direction: column; align-items: center; z-index: 3; }
@@ -75,7 +75,7 @@
     .status { font-size: 18px; color: #e5e5e5; margin: 10px 0 22px; font-weight: 500; }
     .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
-    /* Оверлей Disaster: аккуратное отображение по центру экрана без поломки пропорций */
+    /* Оверлей Disaster */
     .overlay { display: none; position: fixed; inset: 0; background: #0d0d0d; z-index: 100; align-items: center; justify-content: center; padding: 16px 16px 100px; }
     .overlay.active { display: flex; }
     #disasterCanvas { max-width: 100%; max-height: 100%; object-fit: contain; cursor: crosshair; box-shadow: 0 0 25px rgba(0,0,0,0.8); }
@@ -163,13 +163,13 @@
       <div class="sz-row"><span>Размер:</span><input type="range" id="szSlider" min="5" max="20" value="11" /></div>
     </div>
 
-    <!-- Рамка для режимов: Обычное / Пиксели / Без пикселей / Жмых -->
+    <!-- Обычная рамка -->
     <div class="frame" id="frame">
       <span id="phText" style="color:#666">No photo uploaded</span>
       <canvas id="previewCanvas"></canvas>
     </div>
 
-    <!-- ГИДРАВЛИЧЕСКИЙ ПРЕСС (вкладка Сжатие) -->
+    <!-- ГИДРАВЛИЧЕСКИЙ ПРЕСС (открыт и растянут, сжимаешь сам!) -->
     <div class="press-stage" id="pressStage">
       <div class="press-chamber">
         <div class="press-top-assembly">
@@ -271,7 +271,7 @@
     document.querySelectorAll("#snowBlurTabs .tab").forEach(b => b.onclick = () => { snowBlur = b.dataset.v; localStorage.setItem("p_blur", snowBlur); updateSnowUI(); });
     updateSnowUI();
 
-    // === РЕДАКТОР ИСКАЖЕНИЙ, ЖМЫХА И ПРЕССА ===
+    // === ОСНОВНОЙ РЕДАКТОР ===
     const pCanvas = document.getElementById("previewCanvas"), pCtx = pCanvas.getContext("2d");
     const pressCanvas = document.getElementById("pressCanvas"), pressCtx = pressCanvas.getContext("2d");
     const dCanvas = document.getElementById("disasterCanvas"), dCtx = dCanvas.getContext("2d");
@@ -288,19 +288,22 @@
     const rnd = (a, b) => a + Math.random() * (b - a);
 
     function genCfg() {
-      const bulges = Array.from({ length: Math.floor(rnd(3, 5)) }, () => ({
-        nx: rnd(0.22, 0.78), ny: rnd(0.24, 0.76), r: rnd(0.28, 0.42),
-        p: (Math.random() > 0.35 ? 1 : -1) * rnd(0.55, 0.95)
+      const bulges = Array.from({ length: 4 }, () => ({
+        nx: rnd(0.25, 0.75), ny: rnd(0.25, 0.75), r: rnd(0.26, 0.38),
+        p: (Math.random() > 0.35 ? 1 : -1) * rnd(0.45, 0.75)
       }));
       cfg = {
         bulges,
-        triDir: Math.random() > 0.35 ? 1 : -1, wedge: rnd(0.35, 0.62),
-        pivY: rnd(0.25, 0.45), peakX: rnd(0.35, 0.65), drop: rnd(0.10, 0.20),
-        tilt: rnd(-0.14, 0.14), sqX: rnd(0.55, 0.68), stY: rnd(1.18, 1.35),
-        zEyeShiftX: rnd(-0.02, 0.02),
-        zEyeShiftY: rnd(-0.02, 0.02),
-        zEyePower: rnd(0.95, 1.18),
-        zTriPinch: rnd(0.68, 0.85)
+        triDir: Math.random() > 0.35 ? 1 : -1,
+        wedge: rnd(0.28, 0.48),
+        pivY: rnd(0.30, 0.50),
+        peakX: rnd(0.38, 0.62),
+        drop: rnd(0.08, 0.16),
+        tilt: rnd(-0.10, 0.10),
+        sqX: rnd(0.62, 0.74),
+        stY: rnd(1.15, 1.28),
+        zEyeShiftX: rnd(-0.015, 0.015),
+        zEyeShiftY: rnd(-0.015, 0.015)
       };
     }
     genCfg();
@@ -352,11 +355,39 @@
       return c;
     }
 
-    function applyBulge(x, y, bx, by, r, p) {
+    // Плавная сферическая выпуклость без разрывов на краях
+    function smoothBulge(x, y, bx, by, r, p) {
       const dx = x - bx, dy = y - by, dist = Math.hypot(dx, dy);
       if (dist >= r || dist === 0) return [0, 0];
-      const f = Math.pow(1 - dist / r, 1.25) * p;
+      const u = dist / r;
+      // Гладкий полином (1 - u^2)^2 не даёт резких заломов и полос
+      const f = Math.pow(1 - u * u, 2) * p;
       return [-dx * f, -dy * f];
+    }
+
+    // Билинейная интерполяция пикселей, чтобы фото НИКОГДА не рвалось и не шло лесенкой
+    function sampleBilinear(src, w, h, sx, sy) {
+      const cx = Math.max(0, Math.min(w - 1.001, sx));
+      const cy = Math.max(0, Math.min(h - 1.001, sy));
+      const x0 = cx | 0, y0 = cy | 0;
+      const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+      const fx = cx - x0, fy = cy - y0;
+
+      const i00 = (y0 * w + x0) * 4;
+      const i10 = (y0 * w + x1) * 4;
+      const i01 = (y1 * w + x0) * 4;
+      const i11 = (y1 * w + x1) * 4;
+
+      const w00 = (1 - fx) * (1 - fy);
+      const w10 = fx * (1 - fy);
+      const w01 = (1 - fx) * fy;
+      const w11 = fx * fy;
+
+      return [
+        src[i00] * w00 + src[i10] * w10 + src[i01] * w01 + src[i11] * w11,
+        src[i00 + 1] * w00 + src[i10 + 1] * w10 + src[i01 + 1] * w01 + src[i11 + 1] * w11,
+        src[i00 + 2] * w00 + src[i10 + 2] * w10 + src[i01 + 2] * w01 + src[i11 + 2] * w11
+      ];
     }
 
     function warpPixels(srcData, w, h, s, ext) {
@@ -364,45 +395,54 @@
       const minD = Math.min(w, h);
 
       for (let y = 0; y < h; y++) {
-        const ny = y / h, envY = Math.sin(ny * Math.PI);
+        const ny = y / h;
+        // Мягкое затухание у верхнего и нижнего краёв (0 на самом краю -> 1 внутри), чтобы края фото не ломались
+        const edgeY = Math.sin(ny * Math.PI);
+
         for (let x = 0; x < w; x++) {
           const nx = x / w;
+          const edgeX = Math.sin(nx * Math.PI);
+          const edgeFade = edgeX * edgeY;
+
           let sx = x, sy = y;
 
           if (s > 0.01) {
             if (mode === "zhmyh") {
-              const str = ext ? 1.08 : s;
+              // ОРИГИНАЛЬНЫЙ ЖМЫХ (как на 1 и 2 фото с котом):
+              // 1. Два огромных овальных глаза в средней зоне
+              const str = ext ? 1.0 : s;
               const eyeR = minD * 0.42;
-              const [dx1, dy1] = applyBulge(x, y, w * (0.31 + cfg.zEyeShiftX), h * (0.44 + cfg.zEyeShiftY), eyeR, cfg.zEyePower * str);
-              const [dx2, dy2] = applyBulge(x, y, w * (0.69 + cfg.zEyeShiftX), h * (0.45 - cfg.zEyeShiftY), eyeR, cfg.zEyePower * str);
+              const [dx1, dy1] = smoothBulge(x, y, w * (0.33 + cfg.zEyeShiftX), h * (0.43 + cfg.zEyeShiftY), eyeR, 0.72 * str);
+              const [dx2, dy2] = smoothBulge(x, y, w * (0.67 + cfg.zEyeShiftX), h * (0.44 - cfg.zEyeShiftY), eyeR, 0.72 * str);
               sx += dx1 + dx2;
               sy += dy1 + dy2;
 
-              const triProfile = ny < 0.35
-                ? -((0.35 - ny) / 0.35) * 0.22
-                : Math.pow((ny - 0.35) / 0.65, 1.15) * cfg.zTriPinch;
-              sx += (nx - 0.5) * w * triProfile * str;
+              // 2. Втягивание щёк и нижней части лица внутрь (эффект Content-Aware Scale / жмыха)
+              const cheekBell = Math.sin(Math.pow(ny, 0.85) * Math.PI);
+              sx += (nx - 0.5) * w * 0.55 * cheekBell * edgeX * str;
 
-              const centerAxis = Math.max(0, 1 - Math.abs(nx - 0.5) * 2.1);
-              sy -= centerAxis * envY * h * 0.16 * str;
+              // 3. Лёгкое вытягивание носа и центра лица вниз
+              const nosePull = Math.exp(-Math.pow((nx - 0.5) / 0.25, 2)) * edgeY;
+              sy -= nosePull * h * 0.14 * str;
             } else {
-              // Сбалансированное искажение, которое не ломает картинку даже в режиме Disaster
-              const str = ext ? 1.06 : s;
+              // Сбалансированное искажение ("Обычное" и "Без пикселей") без поломки краёв
+              const str = ext ? 0.95 : s;
               for (const b of cfg.bulges) {
-                const [dx, dy] = applyBulge(x, y, w * b.nx, h * b.ny, minD * b.r, b.p * str);
-                sx += dx; sy += dy;
+                const [dx, dy] = smoothBulge(x, y, w * b.nx, h * b.ny, minD * b.r, b.p * str);
+                sx += dx * edgeFade;
+                sy += dy * edgeFade;
               }
-              sx += (nx - cfg.peakX) * w * ((ny - cfg.pivY) * cfg.triDir) * (cfg.wedge * 0.85) * str;
-              const drop = (1 - Math.min(1, Math.abs(nx - cfg.peakX) * 2)) * (cfg.triDir > 0 ? envY : -envY);
-              sy -= drop * h * (cfg.drop * 0.8) * str;
-              sy += (nx - 0.5) * h * cfg.tilt * envY * str;
+              // Плавный клиновидный перекос с защитой краёв edgeFade
+              sx += (nx - cfg.peakX) * w * ((ny - cfg.pivY) * cfg.triDir) * cfg.wedge * edgeFade * str;
+              const drop = Math.exp(-Math.pow((nx - cfg.peakX) / 0.35, 2)) * (cfg.triDir > 0 ? edgeY : -edgeY);
+              sy -= drop * h * cfg.drop * str;
+              sy += (nx - 0.5) * h * cfg.tilt * edgeFade * str;
             }
           }
 
-          const ix = Math.max(0, Math.min(w - 1, Math.round(sx)));
-          const iy = Math.max(0, Math.min(h - 1, Math.round(sy)));
-          const di = (y * w + x) * 4, si = (iy * w + ix) * 4;
-          dst[di] = src[si]; dst[di + 1] = src[si + 1]; dst[di + 2] = src[si + 2]; dst[di + 3] = 255;
+          const [r, g, b] = sampleBilinear(src, w, h, sx, sy);
+          const di = (y * w + x) * 4;
+          dst[di] = r; dst[di + 1] = g; dst[di + 2] = b; dst[di + 3] = 255;
         }
       }
       return dstData;
@@ -410,7 +450,7 @@
 
     function pixelatePass(c, ctx2, w, h, factor) {
       if (factor >= 0.99) return;
-      const sw = Math.max(12, Math.round(w * factor)), sh = Math.max(12, Math.round(h * factor));
+      const sw = Math.max(14, Math.round(w * factor)), sh = Math.max(14, Math.round(h * factor));
       const tmp = document.createElement("canvas"); tmp.width = sw; tmp.height = sh;
       const tx = tmp.getContext("2d"); tx.imageSmoothingEnabled = false;
       tx.drawImage(c, 0, 0, sw, sh);
@@ -418,21 +458,23 @@
       ctx2.drawImage(tmp, 0, 0, w, h);
     }
 
+    // Рендер ГИДРАВЛИЧЕСКОГО ПРЕССА:
+    // При val = 0 пресс открыт и растянут во всю высоту (215px), фото стоит в исходном несжатом состоянии!
     function renderPress(val) {
-      if (!srcImg) return;
-      document.getElementById("pressPh").style.display = "none";
-      const comp = composeImg();
-
+      const maxH = 215;
       const ratio = val <= 100
-        ? Math.max(0.16, 1 - (val / 100) * 0.84)
-        : Math.max(0.04, 0.16 * Math.pow(0.985, val - 100));
+        ? Math.max(0.14, 1 - (val / 100) * 0.86)
+        : Math.max(0.04, 0.14 * Math.pow(0.985, val - 100));
 
-      const maxH = 185;
       const curH = Math.max(8, Math.round(maxH * ratio));
       document.getElementById("pressImgBox").style.height = curH + "px";
 
       const bottomLift = pressSubMode === "double" ? Math.round((maxH - curH) * 0.45) : 0;
       document.getElementById("pressBottomRod").style.height = bottomLift + "px";
+
+      if (!srcImg) return;
+      document.getElementById("pressPh").style.display = "none";
+      const comp = composeImg();
 
       const outW = comp.width;
       const outH = Math.max(14, Math.round(comp.height * ratio));
@@ -448,6 +490,7 @@
         return;
       }
 
+      // При нажатии пресса фото сплющивается и расплывается вширь лепёшкой
       const bulgeSide = Math.min(0.28, (val / 100) * 0.16);
       for (let y = 0; y < outH; y++) {
         const ny = y / outH;
@@ -475,20 +518,21 @@
         return;
       }
 
-      // В режиме Disaster сохраняем более естественные пропорции, чтобы фото не ломалось
+      // Сохраняем нормальные пропорции, чтобы картинка не вытягивалась в тонкую полоску
       const stX = mode === "zhmyh"
-        ? (ext ? 0.68 : 1 - t * 0.28)
+        ? (ext ? 0.76 : 1 - t * 0.22)
         : (ext ? cfg.sqX : 1 - t * (1 - cfg.sqX));
       const stY = mode === "zhmyh"
-        ? (ext ? 1.32 : 1 + t * 0.26)
+        ? (ext ? 1.24 : 1 + t * 0.20)
         : (ext ? cfg.stY : 1 + t * (cfg.stY - 1));
 
       const fw = Math.max(60, Math.round(comp.width * stX));
       const fh = Math.max(60, Math.round(comp.height * stY));
 
-      if (mode === "clean") {
+      // 1. "Без пикселей" и "Жмых" — чёткое гладкое разрешение без квадратиков!
+      if (mode === "clean" || mode === "zhmyh") {
         const maxSide = Math.max(fw, fh);
-        const cleanScale = maxSide > 800 ? 800 / maxSide : 1;
+        const cleanScale = maxSide > 750 ? 750 / maxSide : 1;
         const ww = Math.round(fw * cleanScale), wh = Math.round(fh * cleanScale);
         const wc = document.createElement("canvas"); wc.width = ww; wc.height = wh;
         const wx = wc.getContext("2d");
@@ -508,29 +552,10 @@
         return;
       }
 
-      if (mode === "zhmyh") {
-        const zScale = ext ? 0.42 : Math.max(0.45, 1 - t * 0.50);
-        const ww = Math.max(60, Math.round(fw * zScale)), wh = Math.max(60, Math.round(fh * zScale));
-        const wc = document.createElement("canvas"); wc.width = ww; wc.height = wh;
-        const wx = wc.getContext("2d");
-        wx.drawImage(comp, 0, 0, ww, wh);
-
-        if (t > 0.01 || ext) {
-          wx.putImageData(warpPixels(wx.getImageData(0, 0, ww, wh), ww, wh, t, ext), 0, 0);
-        }
-
-        targetC.width = fw; targetC.height = fh;
-        targetCtx.imageSmoothingEnabled = true;
-        targetCtx.imageSmoothingQuality = "medium";
-        targetCtx.clearRect(0, 0, fw, fh);
-        targetCtx.drawImage(wc, 0, 0, fw, fh);
-        return;
-      }
-
-      // Режим "Обычное" (Potato) — держим достаточное разрешение в Disaster, чтобы картинка не рассыпалась
-      const minW = { low: 0.45, med: 0.26, high: 0.14 }[pixLvl];
-      const sc = ext ? minW : Math.max(minW + 0.03, 1 - Math.pow(t, 1.15) * { low: 0.42, med: 0.68, high: 0.82 }[pixLvl]);
-      const ww = Math.max(48, Math.round(fw * sc)), wh = Math.max(48, Math.round(fh * sc));
+      // 2. "Обычное" (Potato)
+      const minW = { low: 0.48, med: 0.28, high: 0.16 }[pixLvl];
+      const sc = ext ? minW : Math.max(minW + 0.03, 1 - Math.pow(t, 1.15) * { low: 0.40, med: 0.65, high: 0.80 }[pixLvl]);
+      const ww = Math.max(56, Math.round(fw * sc)), wh = Math.max(56, Math.round(fh * sc));
       const wc = document.createElement("canvas"); wc.width = ww; wc.height = wh;
       const wx = wc.getContext("2d"); wx.drawImage(comp, 0, 0, ww, wh);
 
@@ -538,11 +563,11 @@
 
       targetC.width = fw; targetC.height = fh;
       if (t > 0.05 || ext) {
-        const q = { low: ext ? 0.25 : Math.max(0.28, 0.9 - t * 0.6), med: ext ? 0.08 : Math.max(0.10, 0.85 - t * 0.72), high: ext ? 0.03 : Math.max(0.04, 0.7 - t * 0.64) }[pixLvl];
+        const q = { low: ext ? 0.28 : Math.max(0.30, 0.9 - t * 0.58), med: ext ? 0.10 : Math.max(0.12, 0.85 - t * 0.70), high: ext ? 0.04 : Math.max(0.05, 0.7 - t * 0.62) }[pixLvl];
         const im = new Image();
         im.onload = () => {
           targetCtx.imageSmoothingEnabled = pixLvl !== "high";
-          targetCtx.filter = `contrast(${105 + t * 32}%) saturate(${105 + t * 25}%)`;
+          targetCtx.filter = `contrast(${105 + t * 28}%) saturate(${105 + t * 22}%)`;
           targetCtx.clearRect(0, 0, fw, fh);
           targetCtx.drawImage(im, 0, 0, fw, fh);
           targetCtx.filter = "none";
@@ -561,8 +586,8 @@
         lLbl.textContent = "Pressure";
         rLbl.textContent = `${v}%`;
         statusTxt.textContent = `${v}% destroyed`;
-        if (srcImg) renderPress(v);
-        if (isDis) renderTo(dCanvas, dCtx, 100, true);
+        renderPress(v);
+        if (isDis && srcImg) renderTo(dCanvas, dCtx, 100, true);
         return;
       }
 
@@ -575,7 +600,7 @@
       if (isDis) renderTo(dCanvas, dCtx, 100, true);
     }
 
-    function switchModeUI(resetToZeroForPress = false) {
+    function switchModeUI(resetPressToOpen = false) {
       const isPress = mode === "press";
       document.getElementById("frame").style.display = isPress ? "none" : "flex";
       document.getElementById("pressStage").classList.toggle("active", isPress);
@@ -583,18 +608,15 @@
 
       if (isPress) {
         slider.max = pressSubMode === "infinite" ? "500" : "100";
-        if (resetToZeroForPress) {
+        if (resetPressToOpen) {
+          // Пресс открыт и растянут (0%), фото внутри не сжато — пользователь сжимает сам!
           slider.value = 0;
         } else if (pressSubMode !== "infinite" && parseInt(slider.value, 10) > 100) {
           slider.value = 100;
         }
       } else {
         slider.max = "100";
-        if (parseInt(slider.value, 10) === 0 && srcImg) {
-          slider.value = 91;
-        } else if (parseInt(slider.value, 10) > 100) {
-          slider.value = 91;
-        }
+        if (parseInt(slider.value, 10) > 100) slider.value = 91;
       }
       update();
     }
@@ -643,7 +665,8 @@
           document.getElementById("phText").style.display = "none";
           pCanvas.style.display = "block";
           document.getElementById("frame").classList.add("has");
-          slider.value = mode === "press" ? 0 : 91;
+          // В прессе фото появляется внутри открытого пресса (0%), сжимаешь его сам!
+          slider.value = mode === "press" ? 0 : 85;
           update();
         };
         im.src = ev.target.result;
@@ -668,7 +691,7 @@
 
     ["topTxt", "botTxt", "szSlider", "slider"].forEach(id => document.getElementById(id).oninput = update);
     document.getElementById("fontSel").onchange = update;
-    document.getElementById("randBtn").onclick = () => { if (!srcImg) return; genCfg(); if (mode !== "press" && parseInt(slider.value, 10) < 30) slider.value = 91; update(); };
+    document.getElementById("randBtn").onclick = () => { if (!srcImg) return; genCfg(); if (mode !== "press" && parseInt(slider.value, 10) < 30) slider.value = 85; update(); };
     document.getElementById("rstBtn").onclick = () => { genCfg(); slider.value = 0; update(); };
 
     const openDis = () => {
@@ -686,8 +709,8 @@
       if (mode === "pixel") return;
       const rc = dCanvas.getBoundingClientRect();
       const nx = (e.clientX - rc.left) / rc.width, ny = (e.clientY - rc.top) / rc.height;
-      cfg.bulges.push({ nx, ny, r: 0.30, p: 0.75 });
-      if (cfg.bulges.length > 7) cfg.bulges.shift();
+      cfg.bulges.push({ nx, ny, r: 0.28, p: 0.55 });
+      if (cfg.bulges.length > 6) cfg.bulges.shift();
       renderTo(dCanvas, dCtx, 100, true);
     };
 
