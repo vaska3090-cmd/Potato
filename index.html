@@ -48,7 +48,7 @@
     .frame.has::after { content: "Tap for Disaster"; position: absolute; bottom: 5px; right: 8px; font-size: 11px; color: #888; background: rgba(0,0,0,0.7); padding: 2px 5px; }
     #previewCanvas { max-width: 100%; max-height: 300px; display: none; }
 
-    /* ГИДРАВЛИЧЕСКИЙ ПРЕСС: обе части раздвинуты на 0%, смыкаются при увеличении % */
+    /* ГИДРАВЛИЧЕСКИЙ ПРЕСС: плиты прилегают прямо к краям фото без чёрных полос */
     .press-stage { display: none; width: 100%; max-width: 440px; flex-direction: column; align-items: center; margin-bottom: 16px; }
     .press-stage.active { display: flex; }
     .press-chamber {
@@ -71,7 +71,7 @@
     }
     .press-rod {
       width: 68px;
-      height: 12px; /* На 0% шток полностью втянут в потолок! */
+      height: 12px;
       background: linear-gradient(90deg, #4b4b4b, #bcbcbc 45%, #585858);
       border-left: 1px solid #2b2b2b;
       border-right: 1px solid #2b2b2b;
@@ -86,15 +86,15 @@
     }
     .press-img-box {
       position: absolute;
-      top: 30px;    /* Сразу под верхней плитой на 0% */
-      height: 260px; /* На 0% занимает всё пространство между раздвинутыми плитами! */
+      top: 30px;
+      height: 260px;
       left: 9%;
       width: 82%;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      background: #0d0d0d;
+      background: transparent;
       z-index: 2;
     }
     .press-ph { color: #666; font-size: 14px; position: absolute; pointer-events: none; }
@@ -111,7 +111,7 @@
     }
     .press-bottom-rod {
       width: 68px;
-      height: 12px; /* На 0% нижняя плита лежит на самом дне */
+      height: 12px;
       background: linear-gradient(90deg, #4b4b4b, #bcbcbc 45%, #585858);
       border-left: 1px solid #2b2b2b;
       border-right: 1px solid #2b2b2b;
@@ -225,9 +225,9 @@
       <canvas id="previewCanvas"></canvas>
     </div>
 
-    <!-- ГИДРАВЛИЧЕСКИЙ ПРЕСС: на 0% обе плиты раздвинуты до упора, при росте % сжимают фото! -->
+    <!-- ГИДРАВЛИЧЕСКИЙ ПРЕСС -->
     <div class="press-stage" id="pressStage">
-      <div class="press-chamber">
+      <div class="press-chamber" id="pressChamber">
         <div class="press-top-assembly">
           <div class="press-rod" id="pressTopRod"></div>
           <div class="press-plate"></div>
@@ -318,7 +318,7 @@
       if (snowOn) { initSnow(); drawSnow(); } else sCtx.clearRect(0, 0, snowC.width, snowC.height);
     }
 
-    addEventListener("resize", () => { if (snowOn) initSnow(); });
+    addEventListener("resize", () => { if (snowOn) initSnow(); if (mode === "press") renderPress(parseInt(slider.value, 10)); });
     document.getElementById("openSet").onclick = () => setModal.classList.add("active");
     document.getElementById("closeSet").onclick = () => setModal.classList.remove("active");
     setModal.onclick = e => { if (e.target === setModal) setModal.classList.remove("active"); };
@@ -499,29 +499,39 @@
       ctx2.drawImage(tmp, 0, 0, w, h);
     }
 
-    // === ГИДРАВЛИЧЕСКИЙ ПРЕСС ===
-    // На 0%: обе плиты полностью раздвинуты (верхний шток 12px, нижний шток 12px, окно между ними 260px).
-    // При росте %: штоки выдвигаются навстречу друг другу и сжимают фото между плитами!
+    // === ГИДРАВЛИЧЕСКИЙ ПРЕСС БЕЗ ЧЁРНЫХ ПОЛОС ===
+    // Высота окна между плитами на 0% точно равна пропорциональной высоте фото,
+    // поэтому верхняя и нижняя плиты сразу прилегают прямо к краям картинки без чёрных полос!
     function renderPress(val) {
-      const baseRod = 12;   // На 0% оба штока втянуты, обе части раздвинуты до краёв камеры!
+      const chamber = document.getElementById("pressChamber");
+      const imgBox = document.getElementById("pressImgBox");
+      const baseRod = 12;
       const plateH = 18;
-      const chamberH = 320;
-      const maxImgH = chamberH - 2 * (baseRod + plateH); // 260px на 0%
+      const chamberW = chamber.clientWidth || 400;
+      const boxW = Math.round(chamberW * 0.82);
+
+      // Рассчитываем точную высоту фото на 0%, чтобы не было пустых чёрных рамок сверху и снизу
+      let openImgH = 240;
+      if (srcImg) {
+        const aspect = srcImg.height / srcImg.width;
+        openImgH = Math.max(110, Math.min(260, Math.round(boxW * aspect)));
+      }
+
+      const chamberH = openImgH + 2 * (baseRod + plateH);
+      chamber.style.height = chamberH + "px";
 
       const ratio = val <= 100
         ? Math.max(0.14, 1 - (val / 100) * 0.86)
         : Math.max(0.03, 0.14 * Math.pow(0.985, val - 100));
 
-      const curImgH = Math.max(8, Math.round(maxImgH * ratio));
-      const totalTravel = maxImgH - curImgH;
+      const curImgH = Math.max(8, Math.round(openImgH * ratio));
+      const totalTravel = openImgH - curImgH;
 
       let topTravel, bottomTravel;
       if (pressSubMode === "double") {
-        // В Double обе плиты движутся навстречу друг другу поровну
         topTravel = Math.round(totalTravel * 0.5);
         bottomTravel = totalTravel - topTravel;
       } else {
-        // В Classic и Infinite верхняя плита опускается сверху на фото
         topTravel = totalTravel;
         bottomTravel = 0;
       }
@@ -532,7 +542,6 @@
       document.getElementById("pressTopRod").style.height = topRodH + "px";
       document.getElementById("pressBottomRod").style.height = bottomRodH + "px";
 
-      const imgBox = document.getElementById("pressImgBox");
       imgBox.style.top = (topRodH + plateH) + "px";
       imgBox.style.height = curImgH + "px";
 
@@ -540,22 +549,6 @@
       document.getElementById("pressPh").style.display = "none";
       const comp = composeImg();
 
-      // При 0% фото стоит во всю высоту в раздвинутом прессе без искажений
-      const boxW = 360;
-      if (val === 0) {
-        const fitScale = Math.min(boxW / comp.width, maxImgH / comp.height);
-        const drawW = Math.round(comp.width * fitScale);
-        const drawH = Math.round(comp.height * fitScale);
-        pressCanvas.width = boxW;
-        pressCanvas.height = maxImgH;
-        pressCtx.imageSmoothingEnabled = true;
-        pressCtx.imageSmoothingQuality = "high";
-        pressCtx.clearRect(0, 0, boxW, maxImgH);
-        pressCtx.drawImage(comp, Math.round((boxW - drawW) / 2), Math.round((maxImgH - drawH) / 2), drawW, drawH);
-        return;
-      }
-
-      // При сжатии (val > 0) фото сплющивается между плитами и расплывается в стороны
       const outW = comp.width;
       const outH = Math.max(14, Math.round(comp.height * ratio));
       pressCanvas.width = outW;
@@ -564,6 +557,11 @@
       pressCtx.imageSmoothingEnabled = true;
       pressCtx.imageSmoothingQuality = "high";
       pressCtx.clearRect(0, 0, outW, outH);
+
+      if (val === 0) {
+        pressCtx.drawImage(comp, 0, 0, outW, outH);
+        return;
+      }
 
       const bulgeSide = Math.min(0.28, (val / 100) * 0.16);
       for (let y = 0; y < outH; y++) {
