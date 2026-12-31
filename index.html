@@ -30,6 +30,129 @@
       padding: 20px 16px 40px;
       user-select: none;
       -webkit-user-select: none;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(3px);
+      transition: filter 0.2s, opacity 0.25s;
+    }
+
+    .app-content {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .settings-open-btn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 20;
+      background: rgba(22, 22, 22, 0.85);
+      color: #ffffff;
+      border: 1px solid #444;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+    .settings-open-btn:hover {
+      background: #282828;
+      border-color: #888;
+    }
+
+    .settings-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .settings-modal.active {
+      display: flex;
+    }
+
+    .settings-box {
+      background: #1b1b1b;
+      border: 1px solid #444;
+      width: 100%;
+      max-width: 360px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .settings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #333;
+      padding-bottom: 10px;
+    }
+
+    .settings-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .settings-close {
+      background: transparent;
+      border: 1px solid #444;
+      color: #ccc;
+      padding: 4px 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-row-inline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .setting-label {
+      font-size: 14px;
+      color: #ddd;
+    }
+
+    .toggle-btn {
+      background: transparent;
+      border: 1px solid #555;
+      color: #fff;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 74px;
+    }
+
+    .toggle-btn.on {
+      background: #ffffff;
+      color: #161616;
+      border-color: #ffffff;
     }
 
     .title {
@@ -39,6 +162,7 @@
       line-height: 1;
       margin-bottom: 10px;
       text-align: center;
+      margin-top: 12px;
     }
 
     .subtitle {
@@ -56,6 +180,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      background: rgba(22, 22, 22, 0.7);
     }
 
     .visits-count {
@@ -67,7 +192,7 @@
     }
 
     .btn {
-      background: transparent;
+      background: rgba(22, 22, 22, 0.75);
       color: #ffffff;
       border: 1px solid #555;
       padding: 13px 20px;
@@ -81,22 +206,13 @@
       border-color: #888;
     }
 
-    .btn:active {
-      background: #303030;
-    }
-
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
     .upload-btn {
       margin-bottom: 18px;
     }
 
     .menus-wrapper {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -113,33 +229,36 @@
 
     .mode-menu {
       display: flex;
+      flex-wrap: wrap;
       width: 100%;
       border: 1px solid #444;
+      background: rgba(22, 22, 22, 0.75);
     }
 
-    .mode-tab, .pixel-tab {
+    .mode-tab, .pixel-tab, .snow-opt-tab {
       flex: 1;
       background: transparent;
       color: #9e9e9e;
       border: none;
       border-right: 1px solid #444;
       padding: 9px 6px;
-      font-size: 14px;
+      font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
     }
 
-    .mode-tab:last-child, .pixel-tab:last-child {
+    .mode-tab:last-child, .pixel-tab:last-child, .snow-opt-tab:last-child {
       border-right: none;
     }
 
-    .mode-tab:hover, .pixel-tab:hover {
+    .mode-tab:hover, .pixel-tab:hover, .snow-opt-tab:hover {
       background: #222;
       color: #fff;
     }
 
-    .mode-tab.active, .pixel-tab.active {
+    .mode-tab.active, .pixel-tab.active, .snow-opt-tab.active {
       background: #ffffff;
       color: #161616;
       font-weight: 700;
@@ -147,9 +266,9 @@
 
     .text-panel {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       border: 1px solid #333;
-      background: #1b1b1b;
+      background: rgba(27, 27, 27, 0.88);
       padding: 12px;
       margin-bottom: 18px;
       display: flex;
@@ -236,15 +355,15 @@
 
     .preview-frame {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       min-height: 240px;
       border: 1px dashed #3d3d3d;
       padding: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 14px;
-      background: #141414;
+      margin-bottom: 22px;
+      background: rgba(20, 20, 20, 0.88);
       cursor: pointer;
       position: relative;
       overflow: hidden;
@@ -257,7 +376,7 @@
     }
 
     .preview-frame.has-image::after {
-      content: "Tap for Random Disaster";
+      content: "Tap photo for Random Disaster";
       position: absolute;
       bottom: 6px;
       right: 10px;
@@ -273,42 +392,9 @@
       display: none;
     }
 
-    /* Панель управления видео (появляется при загрузке видео) */
-    .video-controls {
-      display: none;
-      width: 100%;
-      max-width: 420px;
-      gap: 8px;
-      margin-bottom: 18px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .video-controls.active {
-      display: flex;
-    }
-
-    .video-btn {
-      background: #1d1d1d;
-      color: #fff;
-      border: 1px solid #444;
-      padding: 8px 14px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    .video-btn:hover {
-      background: #2b2b2b;
-    }
-
-    .video-btn.recording {
-      border-color: #ff3b3b;
-      color: #ff5c5c;
-    }
-
     .slider-container {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       margin-bottom: 16px;
     }
 
@@ -414,91 +500,124 @@
 </head>
 <body>
 
-  <h1 class="title">Potato</h1>
-  <div class="subtitle">By TikTok: Vacka0987</div>
+  <canvas id="snowCanvas"></canvas>
 
-  <div class="visits-badge">
-    <span>Visits</span>
-    <span class="visits-count" id="visitsCount">8</span>
+  <button class="settings-open-btn" id="settingsOpenBtn">⚙ Настройки</button>
+
+  <div class="settings-modal" id="settingsModal">
+    <div class="settings-box">
+      <div class="settings-header">
+        <span class="settings-title">Настройки</span>
+        <button class="settings-close" id="settingsCloseBtn">✕</button>
+      </div>
+
+      <div class="setting-row-inline">
+        <span class="setting-label">Снежинки на фоне</span>
+        <button class="toggle-btn on" id="snowToggleBtn">ВКЛ</button>
+      </div>
+
+      <div class="setting-row">
+        <span class="menu-label">Количество снежинок</span>
+        <div class="mode-menu" id="snowDensityMenu">
+          <button class="snow-opt-tab" data-density="low">Мало</button>
+          <button class="snow-opt-tab active" data-density="medium">Средне</button>
+          <button class="snow-opt-tab" data-density="high">Много</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span class="menu-label">Размытие снежинок</span>
+        <div class="mode-menu" id="snowBlurMenu">
+          <button class="snow-opt-tab" data-blur="0">Чёткие</button>
+          <button class="snow-opt-tab active" data-blur="3">Размытые</button>
+          <button class="snow-opt-tab" data-blur="6">Сильное боке</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <input type="file" id="fileInput" accept="image/*,video/*" hidden />
-  <button class="btn upload-btn" id="uploadBtn">Upload photo / video</button>
+  <div class="app-content">
+    <h1 class="title">Potato</h1>
+    <div class="subtitle">By TikTok: Vacka0987</div>
 
-  <div class="menus-wrapper">
-    <div>
-      <div class="menu-label">Режим искажения</div>
-      <div class="mode-menu" id="modeMenu">
-        <button class="mode-tab active" data-mode="potato">Обычное</button>
-        <button class="mode-tab" data-mode="pixel">Пикселизация</button>
-        <button class="mode-tab" data-mode="warp_clean">Без пикселей</button>
+    <div class="visits-badge">
+      <span>Visits</span>
+      <span class="visits-count" id="visitsCount">8</span>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*" hidden />
+    <button class="btn upload-btn" id="uploadBtn">Upload photo</button>
+
+    <div class="menus-wrapper">
+      <div>
+        <div class="menu-label">Режим искажения</div>
+        <div class="mode-menu" id="modeMenu">
+          <button class="mode-tab active" data-mode="potato">Обычное</button>
+          <button class="mode-tab" data-mode="pixel">Пикселизация</button>
+          <button class="mode-tab" data-mode="warp_clean">Без пикселей</button>
+          <button class="mode-tab" data-mode="squeeze">Сжатие</button>
+          <button class="mode-tab" data-mode="zhmyh">Жмых</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="menu-label">Уровень пикселизации</div>
+        <div class="mode-menu" id="pixelLevelMenu">
+          <button class="pixel-tab" data-level="low">Низкое</button>
+          <button class="pixel-tab active" data-level="medium">Среднее</button>
+          <button class="pixel-tab" data-level="high">Сильное</button>
+        </div>
       </div>
     </div>
 
-    <div>
-      <div class="menu-label">Уровень пикселизации</div>
-      <div class="mode-menu" id="pixelLevelMenu">
-        <button class="pixel-tab" data-level="low">Низкое</button>
-        <button class="pixel-tab active" data-level="medium">Среднее</button>
-        <button class="pixel-tab" data-level="high">Сильное</button>
+    <div class="text-panel">
+      <div class="menu-label">Мемный текст</div>
+      <div class="text-inputs">
+        <input type="text" class="meme-input" id="topTextInput" placeholder="Верхний текст" />
+        <input type="text" class="meme-input" id="bottomTextInput" placeholder="Нижний текст" />
+      </div>
+      <div class="text-options">
+        <select class="font-select" id="fontSelect">
+          <option value="impact">Impact</option>
+          <option value="lobster">Lobster</option>
+          <option value="comic">Comic Sans</option>
+          <option value="arial">Arial Black</option>
+        </select>
+        <div class="color-dots" id="colorDots">
+          <div class="color-dot active" data-color="#ffffff" style="background:#ffffff;"></div>
+          <div class="color-dot" data-color="#ffe600" style="background:#ffe600;"></div>
+          <div class="color-dot" data-color="#ff2a2a" style="background:#ff2a2a;"></div>
+          <div class="color-dot" data-color="#2bff00" style="background:#2bff00;"></div>
+          <div class="color-dot" data-color="#000000" style="background:#000000;"></div>
+        </div>
+      </div>
+      <div class="font-size-row">
+        <span>Размер букв:</span>
+        <input type="range" id="fontSizeSlider" min="5" max="20" value="11" />
       </div>
     </div>
-  </div>
 
-  <div class="text-panel">
-    <div class="menu-label">Мемный текст</div>
-    <div class="text-inputs">
-      <input type="text" class="meme-input" id="topTextInput" placeholder="Верхний текст" />
-      <input type="text" class="meme-input" id="bottomTextInput" placeholder="Нижний текст" />
+    <div class="preview-frame" id="previewFrame">
+      <span class="placeholder-text" id="placeholderText">No photo uploaded</span>
+      <canvas id="previewCanvas"></canvas>
     </div>
-    <div class="text-options">
-      <select class="font-select" id="fontSelect">
-        <option value="impact">Impact</option>
-        <option value="lobster">Lobster</option>
-        <option value="comic">Comic Sans</option>
-        <option value="arial">Arial Black</option>
-      </select>
-      <div class="color-dots" id="colorDots">
-        <div class="color-dot active" data-color="#ffffff" style="background:#ffffff;"></div>
-        <div class="color-dot" data-color="#ffe600" style="background:#ffe600;"></div>
-        <div class="color-dot" data-color="#ff2a2a" style="background:#ff2a2a;"></div>
-        <div class="color-dot" data-color="#2bff00" style="background:#2bff00;"></div>
-        <div class="color-dot" data-color="#000000" style="background:#000000;"></div>
+
+    <div class="slider-container">
+      <input type="range" id="potatoSlider" min="0" max="100" value="0" />
+      <div class="slider-labels">
+        <span>Normal</span>
+        <span id="rightSliderLabel">Potato</span>
       </div>
     </div>
-    <div class="font-size-row">
-      <span>Размер букв:</span>
-      <input type="range" id="fontSizeSlider" min="5" max="20" value="11" />
+
+    <div class="status-text" id="statusText">0% destroyed</div>
+
+    <div class="actions">
+      <button class="btn" id="saveBtn">Save photo</button>
+      <button class="btn" id="randomWarpBtn">Random</button>
+      <button class="btn" id="disasterOpenBtn">Disaster</button>
+      <button class="btn" id="resetBtn">Reset</button>
     </div>
-  </div>
-
-  <div class="preview-frame" id="previewFrame">
-    <span class="placeholder-text" id="placeholderText">No photo or video uploaded</span>
-    <canvas id="previewCanvas"></canvas>
-  </div>
-
-  <!-- Кнопки управления видео и звуком -->
-  <div class="video-controls" id="videoControls">
-    <button class="video-btn" id="playPauseBtn">Pause</button>
-    <button class="video-btn" id="muteBtn">Sound: ON</button>
-    <button class="video-btn" id="recordVideoBtn">Record video</button>
-  </div>
-
-  <div class="slider-container">
-    <input type="range" id="potatoSlider" min="0" max="100" value="0" />
-    <div class="slider-labels">
-      <span>Normal</span>
-      <span id="rightSliderLabel">Potato</span>
-    </div>
-  </div>
-
-  <div class="status-text" id="statusText">0% destroyed</div>
-
-  <div class="actions">
-    <button class="btn" id="saveBtn">Save</button>
-    <button class="btn" id="randomWarpBtn">Random</button>
-    <button class="btn" id="disasterOpenBtn">Disaster</button>
-    <button class="btn" id="resetBtn">Reset</button>
   </div>
 
   <div class="disaster-overlay" id="disasterOverlay">
@@ -510,10 +629,94 @@
     </div>
   </div>
 
-  <!-- Скрытый video элемент для обработки кадров и звука -->
-  <video id="sourceVideo" playsinline loop crossorigin="anonymous" style="display:none;"></video>
-
   <script>
+    // ================= НАСТРОЙКИ И СНЕЖИНКИ =================
+    const snowCanvas = document.getElementById("snowCanvas");
+    const sCtx = snowCanvas.getContext("2d");
+    const settingsOpenBtn = document.getElementById("settingsOpenBtn");
+    const settingsModal = document.getElementById("settingsModal");
+    const settingsCloseBtn = document.getElementById("settingsCloseBtn");
+    const snowToggleBtn = document.getElementById("snowToggleBtn");
+    const snowDensityTabs = document.querySelectorAll("#snowDensityMenu .snow-opt-tab");
+    const snowBlurTabs = document.querySelectorAll("#snowBlurMenu .snow-opt-tab");
+
+    let snowEnabled = localStorage.getItem("potato_snow_enabled") !== "false";
+    let snowDensity = localStorage.getItem("potato_snow_density") || "medium";
+    let snowBlur = localStorage.getItem("potato_snow_blur") || "3";
+    let snowflakes = [];
+    let snowAnimId = null;
+
+    function resizeSnowCanvas() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+
+    function createSnowflakes() {
+      const count = { low: 35, medium: 75, high: 140 }[snowDensity] || 75;
+      snowflakes = [];
+      for (let i = 0; i < count; i++) {
+        snowflakes.push({
+          x: Math.random() * snowCanvas.width,
+          y: Math.random() * snowCanvas.height,
+          r: 2.5 + Math.random() * 6.5,
+          speedY: 0.4 + Math.random() * 1.1,
+          speedX: (Math.random() - 0.5) * 0.45,
+          alpha: 0.18 + Math.random() * 0.45,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function animateSnow() {
+      if (!snowEnabled) {
+        sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        return;
+      }
+      sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      for (let i = 0; i < snowflakes.length; i++) {
+        const f = snowflakes[i];
+        f.y += f.speedY;
+        f.x += f.speedX + Math.sin(f.phase) * 0.25;
+        f.phase += 0.015;
+        if (f.y > snowCanvas.height + 12) { f.y = -12; f.x = Math.random() * snowCanvas.width; }
+        if (f.x > snowCanvas.width + 12) f.x = -12;
+        if (f.x < -12) f.x = snowCanvas.width + 12;
+
+        const grad = sCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${f.alpha})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        sCtx.fillStyle = grad;
+        sCtx.beginPath();
+        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        sCtx.fill();
+      }
+      snowAnimId = requestAnimationFrame(animateSnow);
+    }
+
+    function applySnowSettingsUI() {
+      snowToggleBtn.textContent = snowEnabled ? "ВКЛ" : "ВЫКЛ";
+      snowToggleBtn.classList.toggle("on", snowEnabled);
+      snowDensityTabs.forEach((t) => t.classList.toggle("active", t.dataset.density === snowDensity));
+      snowBlurTabs.forEach((t) => t.classList.toggle("active", t.dataset.blur === snowBlur));
+      snowCanvas.style.filter = `blur(${snowBlur}px)`;
+      snowCanvas.style.opacity = snowEnabled ? "1" : "0";
+      if (snowAnimId) cancelAnimationFrame(snowAnimId);
+      if (snowEnabled) { createSnowflakes(); animateSnow(); }
+      else { sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height); }
+    }
+
+    window.addEventListener("resize", () => { resizeSnowCanvas(); if (snowEnabled) createSnowflakes(); });
+    settingsOpenBtn.addEventListener("click", () => settingsModal.classList.add("active"));
+    settingsCloseBtn.addEventListener("click", () => settingsModal.classList.remove("active"));
+    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.remove("active"); });
+    snowToggleBtn.addEventListener("click", () => { snowEnabled = !snowEnabled; localStorage.setItem("potato_snow_enabled", snowEnabled); applySnowSettingsUI(); });
+    snowDensityTabs.forEach((tab) => tab.addEventListener("click", () => { snowDensity = tab.dataset.density; localStorage.setItem("potato_snow_density", snowDensity); applySnowSettingsUI(); }));
+    snowBlurTabs.forEach((tab) => tab.addEventListener("click", () => { snowBlur = tab.dataset.blur; localStorage.setItem("potato_snow_blur", snowBlur); applySnowSettingsUI(); }));
+
+    resizeSnowCanvas();
+    applySnowSettingsUI();
+
+    // ================= ИСКАЖЕНИЕ ФОТО, ТЕКСТ И ЖМЫХ =================
     const fileInput = document.getElementById("fileInput");
     const uploadBtn = document.getElementById("uploadBtn");
     const modeTabs = document.querySelectorAll(".mode-tab");
@@ -529,12 +732,6 @@
     const placeholderText = document.getElementById("placeholderText");
     const previewCanvas = document.getElementById("previewCanvas");
     const ctx = previewCanvas.getContext("2d");
-
-    const videoControls = document.getElementById("videoControls");
-    const playPauseBtn = document.getElementById("playPauseBtn");
-    const muteBtn = document.getElementById("muteBtn");
-    const recordVideoBtn = document.getElementById("recordVideoBtn");
-    const sourceVideo = document.getElementById("sourceVideo");
 
     const disasterOverlay = document.getElementById("disasterOverlay");
     const disasterCanvas = document.getElementById("disasterCanvas");
@@ -556,114 +753,11 @@
     visitsCount.textContent = visits;
     localStorage.setItem("potato_visits", visits + 1);
 
-    let mediaType = null; // "image" | "video"
     let sourceImg = null;
     let isDisasterMode = false;
-    let currentMode = "potato";
+    let currentMode = "potato"; // "potato" | "pixel" | "warp_clean" | "squeeze" | "zhmyh"
     let pixelLevel = "medium";
     let textColor = "#ffffff";
-    let animFrameId = null;
-
-    // Web Audio API для жёсткого искажения звука видео
-    let audioCtx = null;
-    let mediaElementSource = null;
-    let waveShaperNode = null;
-    let bassFilterNode = null;
-    let bitCrusherNode = null;
-    let audioDestNode = null;
-    let mediaRecorder = null;
-    let recordedChunks = [];
-
-    function initAudioGraph() {
-      if (audioCtx) return;
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContextClass();
-
-      mediaElementSource = audioCtx.createMediaElementSource(sourceVideo);
-
-      // 1. Жёсткий бас-буст
-      bassFilterNode = audioCtx.createBiquadFilter();
-      bassFilterNode.type = "lowshelf";
-      bassFilterNode.frequency.value = 180;
-      bassFilterNode.gain.value = 0;
-
-      // 2. Перегруз / клиппинг (WaveShaper)
-      waveShaperNode = audioCtx.createWaveShaper();
-      waveShaperNode.oversample = "none";
-
-      // 3. Bitcrusher (шакальный звук с пониженной дискретизацией)
-      const bufferSize = 2048;
-      bitCrusherNode = audioCtx.createScriptProcessor(bufferSize, 1, 1);
-      bitCrusherNode.onaudioprocess = function (e) {
-        const input = e.inputBuffer.getChannelData(0);
-        const output = e.outputBuffer.getChannelData(0);
-
-        const intensity = isDisasterMode ? 1.0 : (parseInt(slider.value, 10) / 100);
-        const levelMult = { low: 0.4, medium: 1.0, high: 1.7 }[pixelLevel];
-        const crushFactor = Math.max(1, Math.floor(1 + intensity * 18 * levelMult));
-        const bitDepth = Math.max(2, Math.round(16 - intensity * 12 * levelMult));
-        const step = Math.pow(0.5, bitDepth);
-
-        let phaser = 0;
-        let lastSample = 0;
-
-        for (let i = 0; i < bufferSize; i++) {
-          phaser++;
-          if (phaser >= crushFactor) {
-            phaser = 0;
-            lastSample = step * Math.floor(input[i] / step + 0.5);
-          }
-          output[i] = intensity < 0.03 ? input[i] : lastSample;
-        }
-      };
-
-      // Выход на динамики + выход в поток записи видео
-      audioDestNode = audioCtx.createMediaStreamDestination();
-
-      mediaElementSource.connect(bassFilterNode);
-      bassFilterNode.connect(waveShaperNode);
-      waveShaperNode.connect(bitCrusherNode);
-      bitCrusherNode.connect(audioCtx.destination);
-      bitCrusherNode.connect(audioDestNode);
-
-      updateAudioDistortion();
-    }
-
-    function makeDistortionCurve(amount) {
-      const nSamples = 44100;
-      const curve = new Float32Array(nSamples);
-      const deg = Math.PI / 180;
-      for (let i = 0; i < nSamples; ++i) {
-        const x = (i * 2) / nSamples - 1;
-        curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
-      }
-      return curve;
-    }
-
-    function updateAudioDistortion() {
-      if (!audioCtx || mediaType !== "video") return;
-
-      const t = isDisasterMode ? 1.0 : (parseInt(slider.value, 10) / 100);
-      const levelMult = { low: 0.5, medium: 1.0, high: 1.6 }[pixelLevel];
-
-      // Перегруз звука
-      const drive = t < 0.03 ? 0 : Math.min(450, t * 260 * levelMult);
-      waveShaperNode.curve = makeDistortionCurve(drive);
-
-      // Усиление низких частот (earrape-эффект на высоких процентах)
-      bassFilterNode.gain.value = t * 22 * levelMult;
-
-      // Лёгкое искажение скорости/тональности видео при сильном разрушении
-      if (isDisasterMode) {
-        sourceVideo.playbackRate = 0.82;
-      } else if (t > 0.2) {
-        // Небольшое плавание питча
-        const wobble = Math.sin(Date.now() * 0.008) * 0.08 * t;
-        sourceVideo.playbackRate = Math.max(0.65, Math.min(1.35, 1.0 - t * 0.12 + wobble));
-      } else {
-        sourceVideo.playbackRate = 1.0;
-      }
-    }
 
     function randRange(min, max) {
       return min + Math.random() * (max - min);
@@ -685,42 +779,46 @@
         });
       }
 
-      const triDir = Math.random() > 0.35 ? 1 : -1;
+      // Случайные узлы для эффекта "Жмых" (Content-Aware Scale)
+      const zhmyhWaves = [];
+      for (let i = 0; i < 4; i++) {
+        zhmyhWaves.push({
+          freqX: randRange(1.5, 4.2),
+          freqY: randRange(1.5, 4.2),
+          phaseX: randRange(0, Math.PI * 2),
+          phaseY: randRange(0, Math.PI * 2),
+          amp: randRange(0.035, 0.075)
+        });
+      }
 
       warpConfig = {
         bulges,
-        triDir,
+        zhmyhWaves,
+        triDir: Math.random() > 0.35 ? 1 : -1,
         wedgeStrength: randRange(0.45, 0.82),
         pivotY: randRange(0.20, 0.45),
         peakX: randRange(0.32, 0.68),
         centerDropPower: randRange(0.12, 0.24),
         tiltSlope: randRange(-0.18, 0.18),
         squeezeXFactor: randRange(0.38, 0.52),
-        stretchYFactor: randRange(1.28, 1.52)
+        stretchYFactor: randRange(1.28, 1.52),
+        pinchCenterX: randRange(0.42, 0.58),
+        pinchCenterY: randRange(0.42, 0.58)
       };
     }
 
     generateRandomWarp();
 
-    // Рисуем исходник (картинку или текущий кадр видео) + верхний и нижний мемный текст
     function buildComposedSource() {
-      const rawW = mediaType === "video" ? sourceVideo.videoWidth : sourceImg.width;
-      const rawH = mediaType === "video" ? sourceVideo.videoHeight : sourceImg.height;
-
       const comp = document.createElement("canvas");
-      comp.width = rawW || 320;
-      comp.height = rawH || 240;
+      comp.width = sourceImg.width;
+      comp.height = sourceImg.height;
       const cCtx = comp.getContext("2d");
 
-      if (mediaType === "video") {
-        cCtx.drawImage(sourceVideo, 0, 0, comp.width, comp.height);
-      } else {
-        cCtx.drawImage(sourceImg, 0, 0, comp.width, comp.height);
-      }
+      cCtx.drawImage(sourceImg, 0, 0, comp.width, comp.height);
 
       const topRaw = topTextInput.value.trim();
       const bottomRaw = bottomTextInput.value.trim();
-
       if (!topRaw && !bottomRaw) return comp;
 
       const fontMode = fontSelect.value;
@@ -745,7 +843,6 @@
       cCtx.lineWidth = Math.max(3, Math.round(fontSize * 0.14));
       cCtx.lineJoin = "round";
 
-      // Чуть сужаем ширину строки, чтобы при треугольном сжатии края букв не обрезались
       const maxTextWidth = comp.width * 0.84;
 
       function wrapLines(text) {
@@ -765,7 +862,6 @@
         return lines;
       }
 
-      // Безопасный отступ 8% сверху и снизу, чтобы текст НИКОГДА не вылетал за край при деформации
       const safeMarginY = Math.round(comp.height * 0.08);
 
       if (topText) {
@@ -800,12 +896,142 @@
 
       const norm = dist / radius;
       const factor = Math.pow(1 - norm, 1.28) * power;
-      return {
-        dx: -dx * factor,
-        dy: -dy * factor
-      };
+      return { dx: -dx * factor, dy: -dy * factor };
     }
 
+    // ЭФФЕКТ "ЖМЫХ" (Content-Aware Scale: неравномерное смятие и стягивание областей фото, края остаются на месте)
+    function warpZhmyh(srcData, w, h, strength, extreme) {
+      const dstData = new ImageData(w, h);
+      const src = srcData.data;
+      const dst = dstData.data;
+
+      const s = extreme ? 1.35 : (strength * 1.15);
+      const waves = warpConfig.zhmyhWaves;
+      const minDim = Math.min(w, h);
+
+      // Локальные зоны жмыха (глаза/нос втягиваются, щёки и лоб сминаются)
+      const activeBulges = warpConfig.bulges.map((b, idx) => ({
+        bx: w * b.nx,
+        by: h * b.ny,
+        r: minDim * b.r * 0.95,
+        p: (idx % 2 === 0 ? -0.85 : 0.75) * s
+      }));
+
+      for (let y = 0; y < h; y++) {
+        const ny = y / h;
+        // Огибающая 0 на краях -> 1 в центре, чтобы рамки картинки не уезжали за экран
+        const envY = Math.sin(ny * Math.PI);
+
+        for (let x = 0; x < w; x++) {
+          const nx = x / w;
+          const envX = Math.sin(nx * Math.PI);
+          const envelope = envX * envY;
+
+          let sx = x;
+          let sy = y;
+
+          if (s > 0.005) {
+            // 1. Многослойное неравномерное сжатие полос (имитация Content-Aware Scale)
+            let shiftX = 0;
+            let shiftY = 0;
+
+            for (let i = 0; i < waves.length; i++) {
+              const wv = waves[i];
+              shiftX += Math.sin(nx * Math.PI * wv.freqX + wv.phaseX) *
+                        Math.cos(ny * Math.PI * wv.freqY + wv.phaseY) * wv.amp;
+              shiftY += Math.cos(nx * Math.PI * wv.freqY + wv.phaseY) *
+                        Math.sin(ny * Math.PI * wv.freqX + wv.phaseX) * wv.amp;
+            }
+
+            // 2. Стягивание центральных деталей друг к другу
+            const pinchX = (nx - 0.5) * 0.34 * envelope;
+            const pinchY = (ny - 0.5) * 0.28 * envelope;
+
+            sx += (shiftX * envelope + pinchX) * w * s;
+            sy += (shiftY * envelope + pinchY) * h * s;
+
+            // 3. Локальные деформации черт лица
+            for (let i = 0; i < activeBulges.length; i++) {
+              const b = activeBulges[i];
+              const off = computeBulgeOffset(x, y, b.bx, b.by, b.r, b.p);
+              sx += off.dx * 0.75;
+              sy += off.dy * 0.75;
+            }
+          }
+
+          const ix = Math.max(0, Math.min(w - 1, Math.round(sx)));
+          const iy = Math.max(0, Math.min(h - 1, Math.round(sy)));
+
+          const dstIdx = (y * w + x) * 4;
+          const srcIdx = (iy * w + ix) * 4;
+
+          dst[dstIdx] = src[srcIdx];
+          dst[dstIdx + 1] = src[srcIdx + 1];
+          dst[dstIdx + 2] = src[srcIdx + 2];
+          dst[dstIdx + 3] = 255;
+        }
+      }
+
+      return dstData;
+    }
+
+    // Эффект "Сжатие"
+    function warpSqueezeAll(srcData, w, h, strength, extreme) {
+      const dstData = new ImageData(w, h);
+      const src = srcData.data;
+      const dst = dstData.data;
+
+      const s = extreme ? 1.0 : strength;
+      const cx = w * warpConfig.pinchCenterX;
+      const cy = h * warpConfig.pinchCenterY;
+      const maxR = Math.sqrt(w * w + h * h) * 0.55;
+
+      const pinchPower = extreme ? 0.88 : (s * 0.72);
+      const edgeCollapse = extreme ? 0.42 : (s * 0.28);
+
+      for (let y = 0; y < h; y++) {
+        const ny = y / h;
+        for (let x = 0; x < w; x++) {
+          const nx = x / w;
+
+          let sx = x;
+          let sy = y;
+
+          if (s > 0.005) {
+            const dx = x - cx;
+            const dy = y - cy;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist > 0) {
+              const norm = Math.min(1, dist / maxR);
+              const factor = 1 + pinchPower * Math.pow(1 - norm * 0.55, 1.6) * 2.4;
+              sx = cx + dx * factor;
+              sy = cy + dy * factor;
+            }
+
+            const centerOffsetX = nx - 0.5;
+            const centerOffsetY = ny - 0.5;
+            sx += centerOffsetX * w * edgeCollapse * Math.sin(ny * Math.PI);
+            sy += centerOffsetY * h * edgeCollapse * Math.sin(nx * Math.PI);
+          }
+
+          const ix = Math.max(0, Math.min(w - 1, Math.round(sx)));
+          const iy = Math.max(0, Math.min(h - 1, Math.round(sy)));
+
+          const dstIdx = (y * w + x) * 4;
+          const srcIdx = (iy * w + ix) * 4;
+
+          dst[dstIdx] = src[srcIdx];
+          dst[dstIdx + 1] = src[srcIdx + 1];
+          dst[dstIdx + 2] = src[srcIdx + 2];
+          dst[dstIdx + 3] = 255;
+        }
+      }
+
+      return dstData;
+    }
+
+    // Треугольное искажение ("Обычное" и "Без пикселей")
     function warpTriangularRandom(srcData, w, h, strength, extreme) {
       const dstData = new ImageData(w, h);
       const src = srcData.data;
@@ -839,19 +1065,16 @@
               sy += off.dy;
             }
 
-            // Треугольный клин по горизонтали
             const centerX = nx - cfg.peakX;
             const triangleProfile = (ny - cfg.pivotY) * cfg.triDir;
             const wedge = extreme ? cfg.wedgeStrength : (cfg.wedgeStrength * 0.65);
             sx += centerX * w * triangleProfile * wedge * s;
 
-            // Сбалансированное вертикальное вытягивание (не выталкивает нижний текст за край холста!)
             const distFromPeak = Math.min(1, Math.abs(nx - cfg.peakX) * 2);
             const dropProfile = cfg.triDir > 0 ? Math.sin(ny * Math.PI) : -Math.sin(ny * Math.PI);
             const centerDrop = (1 - distFromPeak) * dropProfile;
             sy -= centerDrop * h * (extreme ? cfg.centerDropPower : cfg.centerDropPower * 0.6) * s;
 
-            // Прямой перекос с затуханием к верхнему и нижнему краю, чтобы текст не обрезался
             const edgeGuard = Math.sin(ny * Math.PI);
             sy += (nx - 0.5) * h * cfg.tiltSlope * edgeGuard * (extreme ? 1.2 : 0.7) * s;
           }
@@ -890,19 +1113,18 @@
     }
 
     function applyEffect(targetCanvas, targetCtx, intensity, isFullDisaster = false) {
-      if (!mediaType) return;
-      if (mediaType === "video" && sourceVideo.readyState < 2) return;
+      if (!sourceImg) return;
 
       const composed = buildComposedSource();
       const t = isFullDisaster ? 1.0 : (intensity / 100);
       const cfg = warpConfig;
 
-      // РЕЖИМ 2: Только пикселизация
+      // РЕЖИМ 2: Пикселизация
       if (currentMode === "pixel") {
         const finalW = composed.width;
         const finalH = composed.height;
-        if (targetCanvas.width !== finalW) targetCanvas.width = finalW;
-        if (targetCanvas.height !== finalH) targetCanvas.height = finalH;
+        targetCanvas.width = finalW;
+        targetCanvas.height = finalH;
 
         targetCtx.imageSmoothingEnabled = true;
         targetCtx.clearRect(0, 0, finalW, finalH);
@@ -917,8 +1139,91 @@
         };
         const minScale = minScaleMap[pixelLevel];
         const pixelScale = Math.max(minScale, 1 - Math.pow(t, 0.75) * (1 - minScale));
-
         applyPixelBlockPass(targetCanvas, targetCtx, finalW, finalH, pixelScale);
+        return;
+      }
+
+      // РЕЖИМ 5: "Жмых" (Content-Aware Scale)
+      if (currentMode === "zhmyh") {
+        const finalW = composed.width;
+        const finalH = composed.height;
+        const maxSide = Math.max(finalW, finalH);
+        const scale = maxSide > 650 ? (650 / maxSide) : 1.0;
+
+        const workW = Math.max(32, Math.round(finalW * scale));
+        const workH = Math.max(32, Math.round(finalH * scale));
+
+        const workCanvas = document.createElement("canvas");
+        workCanvas.width = workW;
+        workCanvas.height = workH;
+        const wCtx = workCanvas.getContext("2d");
+        wCtx.drawImage(composed, 0, 0, workW, workH);
+
+        if (t > 0.01 || isFullDisaster) {
+          const rawData = wCtx.getImageData(0, 0, workW, workH);
+          const zhmyhed = warpZhmyh(rawData, workW, workH, t, isFullDisaster);
+          wCtx.putImageData(zhmyhed, 0, 0);
+        }
+
+        targetCanvas.width = finalW;
+        targetCanvas.height = finalH;
+        targetCtx.imageSmoothingEnabled = true;
+        targetCtx.imageSmoothingQuality = "high";
+        targetCtx.clearRect(0, 0, finalW, finalH);
+        targetCtx.drawImage(workCanvas, 0, 0, finalW, finalH);
+
+        if (t > 0.02 && pixelLevel !== "low") {
+          const zhmyhPixelMin = {
+            low: 1.0,
+            medium: isFullDisaster ? 0.15 : 0.22,
+            high: isFullDisaster ? 0.045 : 0.065
+          }[pixelLevel];
+          const blockFactor = Math.max(zhmyhPixelMin, 1 - Math.pow(t, 0.9) * (1 - zhmyhPixelMin));
+          applyPixelBlockPass(targetCanvas, targetCtx, finalW, finalH, blockFactor);
+        }
+        return;
+      }
+
+      // РЕЖИМ 4: "Сжатие"
+      if (currentMode === "squeeze") {
+        const outerStretchX = isFullDisaster ? 0.68 : (1 - t * 0.22);
+        const finalW = Math.max(50, Math.round(composed.width * outerStretchX));
+        const finalH = composed.height;
+
+        const maxSide = Math.max(finalW, finalH);
+        const scale = maxSide > 650 ? (650 / maxSide) : 1.0;
+
+        const workW = Math.max(32, Math.round(finalW * scale));
+        const workH = Math.max(32, Math.round(finalH * scale));
+
+        const workCanvas = document.createElement("canvas");
+        workCanvas.width = workW;
+        workCanvas.height = workH;
+        const wCtx = workCanvas.getContext("2d");
+        wCtx.drawImage(composed, 0, 0, workW, workH);
+
+        if (t > 0.01 || isFullDisaster) {
+          const rawData = wCtx.getImageData(0, 0, workW, workH);
+          const squeezed = warpSqueezeAll(rawData, workW, workH, t, isFullDisaster);
+          wCtx.putImageData(squeezed, 0, 0);
+        }
+
+        targetCanvas.width = finalW;
+        targetCanvas.height = finalH;
+        targetCtx.imageSmoothingEnabled = true;
+        targetCtx.imageSmoothingQuality = "high";
+        targetCtx.clearRect(0, 0, finalW, finalH);
+        targetCtx.drawImage(workCanvas, 0, 0, finalW, finalH);
+
+        if (t > 0.02 && pixelLevel !== "low") {
+          const squeezePixelMin = {
+            low: 1.0,
+            medium: isFullDisaster ? 0.16 : 0.22,
+            high: isFullDisaster ? 0.05 : 0.07
+          }[pixelLevel];
+          const blockFactor = Math.max(squeezePixelMin, 1 - Math.pow(t, 0.9) * (1 - squeezePixelMin));
+          applyPixelBlockPass(targetCanvas, targetCtx, finalW, finalH, blockFactor);
+        }
         return;
       }
 
@@ -932,21 +1237,10 @@
       let scale;
       if (currentMode === "warp_clean") {
         const maxSide = Math.max(finalW, finalH);
-        // Для видео ограничиваем рабочее разрешение до 340px, чтобы 30-60 FPS работали плавно без лагов
-        const limit = mediaType === "video" ? 340 : 650;
-        scale = maxSide > limit ? (limit / maxSide) : 1.0;
+        scale = maxSide > 650 ? (650 / maxSide) : 1.0;
       } else {
-        const levelReduce = {
-          low: 0.45,
-          medium: 0.78,
-          high: 0.91
-        }[pixelLevel];
-        const minWorkScale = {
-          low: 0.42,
-          medium: 0.16,
-          high: 0.07
-        }[pixelLevel];
-
+        const levelReduce = { low: 0.45, medium: 0.78, high: 0.91 }[pixelLevel];
+        const minWorkScale = { low: 0.42, medium: 0.16, high: 0.07 }[pixelLevel];
         scale = isFullDisaster
           ? minWorkScale
           : Math.max(minWorkScale + 0.03, 1 - Math.pow(t, 1.15) * levelReduce);
@@ -959,7 +1253,6 @@
       workCanvas.width = workW;
       workCanvas.height = workH;
       const wCtx = workCanvas.getContext("2d");
-
       wCtx.drawImage(composed, 0, 0, workW, workH);
 
       if (t > 0.01 || isFullDisaster) {
@@ -968,8 +1261,8 @@
         wCtx.putImageData(warped, 0, 0);
       }
 
-      if (targetCanvas.width !== finalW) targetCanvas.width = finalW;
-      if (targetCanvas.height !== finalH) targetCanvas.height = finalH;
+      targetCanvas.width = finalW;
+      targetCanvas.height = finalH;
 
       if (currentMode === "warp_clean") {
         targetCtx.imageSmoothingEnabled = true;
@@ -986,18 +1279,6 @@
           const blockFactor = Math.max(cleanPixelMin, 1 - Math.pow(t, 0.85) * (1 - cleanPixelMin));
           applyPixelBlockPass(targetCanvas, targetCtx, finalW, finalH, blockFactor);
         }
-        return;
-      }
-
-      // Для видео в режиме "potato" делаем синхронный JPEG-проход через блоки/цветовое квантование,
-      // чтобы не было мерцания из-за асинхронного onload картинки каждый кадр!
-      if (mediaType === "video") {
-        targetCtx.imageSmoothingEnabled = pixelLevel !== "high";
-        targetCtx.imageSmoothingQuality = "low";
-        targetCtx.filter = `contrast(${105 + t * 45}%) saturate(${105 + t * 38}%)`;
-        targetCtx.clearRect(0, 0, finalW, finalH);
-        targetCtx.drawImage(workCanvas, 0, 0, finalW, finalH);
-        targetCtx.filter = "none";
         return;
       }
 
@@ -1035,6 +1316,12 @@
       } else if (currentMode === "warp_clean") {
         rightSliderLabel.textContent = "Warped";
         statusText.textContent = `${val}% warped`;
+      } else if (currentMode === "squeeze") {
+        rightSliderLabel.textContent = "Squeezed";
+        statusText.textContent = `${val}% squeezed`;
+      } else if (currentMode === "zhmyh") {
+        rightSliderLabel.textContent = "Жмых";
+        statusText.textContent = `${val}% жмыхнуто`;
       } else {
         rightSliderLabel.textContent = "Potato";
         statusText.textContent = `${val}% destroyed`;
@@ -1043,46 +1330,25 @@
 
     function renderOnce() {
       updateStatusText();
-      if (!mediaType) return;
-
+      if (!sourceImg) return;
       const val = parseInt(slider.value, 10);
       applyEffect(previewCanvas, ctx, val, false);
-
       if (isDisasterMode) {
         applyEffect(disasterCanvas, dCtx, 100, true);
       }
     }
 
-    function startVideoLoop() {
-      if (animFrameId) cancelAnimationFrame(animFrameId);
-      function loop() {
-        if (mediaType === "video") {
-          updateAudioDistortion();
-          renderOnce();
-          animFrameId = requestAnimationFrame(loop);
-        }
-      }
-      animFrameId = requestAnimationFrame(loop);
-    }
-
-    function stopVideoLoop() {
-      if (animFrameId) {
-        cancelAnimationFrame(animFrameId);
-        animFrameId = null;
-      }
-    }
-
-    topTextInput.addEventListener("input", () => { if (mediaType === "image") renderOnce(); });
-    bottomTextInput.addEventListener("input", () => { if (mediaType === "image") renderOnce(); });
-    fontSelect.addEventListener("change", () => { if (mediaType === "image") renderOnce(); });
-    fontSizeSlider.addEventListener("input", () => { if (mediaType === "image") renderOnce(); });
+    topTextInput.addEventListener("input", renderOnce);
+    bottomTextInput.addEventListener("input", renderOnce);
+    fontSelect.addEventListener("change", renderOnce);
+    fontSizeSlider.addEventListener("input", renderOnce);
 
     colorDots.forEach((dot) => {
       dot.addEventListener("click", () => {
         colorDots.forEach((d) => d.classList.remove("active"));
         dot.classList.add("active");
         textColor = dot.dataset.color;
-        if (mediaType === "image") renderOnce();
+        renderOnce();
       });
     });
 
@@ -1091,7 +1357,7 @@
         modeTabs.forEach((t) => t.classList.remove("active"));
         tab.classList.add("active");
         currentMode = tab.dataset.mode;
-        if (mediaType === "image") renderOnce();
+        renderOnce();
       });
     });
 
@@ -1100,12 +1366,12 @@
         pixelTabs.forEach((t) => t.classList.remove("active"));
         tab.classList.add("active");
         pixelLevel = tab.dataset.level;
-        if (mediaType === "image") renderOnce();
+        renderOnce();
       });
     });
 
     function openDisaster() {
-      if (!mediaType) {
+      if (!sourceImg) {
         fileInput.click();
         return;
       }
@@ -1114,12 +1380,11 @@
       }
       isDisasterMode = true;
       disasterOverlay.classList.add("active");
-      if (mediaType === "image") {
-        applyEffect(disasterCanvas, dCtx, 100, true);
-      }
+      applyEffect(disasterCanvas, dCtx, 100, true);
     }
 
     function downloadCanvasImage(canvas, filename) {
+      if (!sourceImg) return;
       const link = document.createElement("a");
       link.download = filename;
       const mime = currentMode === "potato" ? "image/jpeg" : "image/png";
@@ -1127,158 +1392,39 @@
       link.click();
     }
 
-    // Запись искажённого видео со звуком в файл
-    function toggleRecordVideo(targetCanvas) {
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
-        return;
-      }
-
-      initAudioGraph();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-
-      const canvasStream = targetCanvas.captureStream(30);
-      const audioTracks = audioDestNode ? audioDestNode.stream.getAudioTracks() : [];
-      const combinedStream = new MediaStream([
-        ...canvasStream.getVideoTracks(),
-        ...audioTracks
-      ]);
-
-      recordedChunks = [];
-      const mimeTypes = [
-        "video/webm;codecs=vp9,opus",
-        "video/webm;codecs=vp8,opus",
-        "video/webm",
-        "video/mp4"
-      ];
-      const supportedMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
-
-      mediaRecorder = supportedMime
-        ? new MediaRecorder(combinedStream, { mimeType: supportedMime })
-        : new MediaRecorder(combinedStream);
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-      };
-
-      mediaRecorder.onstop = () => {
-        recordVideoBtn.textContent = "Record video";
-        recordVideoBtn.classList.remove("recording");
-        saveBtn.textContent = "Save";
-
-        const blob = new Blob(recordedChunks, { type: supportedMime || "video/webm" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        const ext = (supportedMime && supportedMime.includes("mp4")) ? "mp4" : "webm";
-        a.href = url;
-        a.download = `potato_video_${slider.value}pct.${ext}`;
-        a.click();
-        URL.revokeObjectURL(url);
-      };
-
-      if (sourceVideo.paused) {
-        sourceVideo.play();
-        playPauseBtn.textContent = "Pause";
-      }
-
-      mediaRecorder.start();
-      recordVideoBtn.textContent = "Stop & Save";
-      recordVideoBtn.classList.add("recording");
-      saveBtn.textContent = "Stop & Save";
-    }
-
     uploadBtn.addEventListener("click", () => fileInput.click());
 
     fileInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
-      stopVideoLoop();
-      sourceVideo.pause();
-
-      if (file.type.startsWith("video/")) {
-        mediaType = "video";
-        const url = URL.createObjectURL(file);
-        sourceVideo.src = url;
-        sourceVideo.muted = false;
-        muteBtn.textContent = "Sound: ON";
-        playPauseBtn.textContent = "Pause";
-
-        sourceVideo.onloadeddata = () => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          sourceImg = img;
           generateRandomWarp();
           placeholderText.style.display = "none";
           previewCanvas.style.display = "block";
           previewFrame.classList.add("has-image");
-          videoControls.classList.add("active");
-
           if (parseInt(slider.value, 10) === 0) {
             slider.value = 91;
           }
-
-          initAudioGraph();
-          if (audioCtx.state === "suspended") audioCtx.resume();
-          sourceVideo.play();
-          startVideoLoop();
+          renderOnce();
         };
-      } else {
-        mediaType = "image";
-        videoControls.classList.remove("active");
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            sourceImg = img;
-            generateRandomWarp();
-            placeholderText.style.display = "none";
-            previewCanvas.style.display = "block";
-            previewFrame.classList.add("has-image");
-            if (parseInt(slider.value, 10) === 0) {
-              slider.value = 91;
-            }
-            renderOnce();
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      }
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     });
 
-    playPauseBtn.addEventListener("click", () => {
-      if (mediaType !== "video") return;
-      if (sourceVideo.paused) {
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-        sourceVideo.play();
-        playPauseBtn.textContent = "Pause";
-      } else {
-        sourceVideo.pause();
-        playPauseBtn.textContent = "Play";
-      }
-    });
-
-    muteBtn.addEventListener("click", () => {
-      if (mediaType !== "video") return;
-      sourceVideo.muted = !sourceVideo.muted;
-      muteBtn.textContent = sourceVideo.muted ? "Sound: OFF" : "Sound: ON";
-    });
-
-    recordVideoBtn.addEventListener("click", () => {
-      if (mediaType === "video") {
-        toggleRecordVideo(isDisasterMode ? disasterCanvas : previewCanvas);
-      }
-    });
-
-    slider.addEventListener("input", () => {
-      if (mediaType === "image") renderOnce();
-      else updateStatusText();
-    });
+    slider.addEventListener("input", renderOnce);
 
     randomWarpBtn.addEventListener("click", () => {
-      if (!mediaType) return;
+      if (!sourceImg) return;
       generateRandomWarp();
       if (parseInt(slider.value, 10) < 30) {
         slider.value = 91;
       }
-      if (mediaType === "image") renderOnce();
+      renderOnce();
     });
 
     previewFrame.addEventListener("click", openDisaster);
@@ -1290,60 +1436,46 @@
       const nx = (e.clientX - rect.left) / rect.width;
       const ny = (e.clientY - rect.top) / rect.height;
 
-      warpConfig.bulges.push({
-        nx: nx,
-        ny: ny,
-        r: randRange(0.30, 0.48),
-        power: randRange(0.80, 1.25)
-      });
-
-      if (warpConfig.bulges.length > 9) {
-        warpConfig.bulges.shift();
+      if (currentMode === "squeeze") {
+        warpConfig.pinchCenterX = nx;
+        warpConfig.pinchCenterY = ny;
+      } else {
+        warpConfig.bulges.push({
+          nx: nx,
+          ny: ny,
+          r: randRange(0.30, 0.48),
+          power: randRange(0.80, 1.25)
+        });
+        if (warpConfig.bulges.length > 9) warpConfig.bulges.shift();
       }
-
-      if (mediaType === "image") {
-        applyEffect(disasterCanvas, dCtx, 100, true);
-      }
+      applyEffect(disasterCanvas, dCtx, 100, true);
     });
 
     newRandomDisasterBtn.addEventListener("click", () => {
       generateRandomWarp();
-      if (mediaType === "image") {
-        applyEffect(disasterCanvas, dCtx, 100, true);
-      }
+      applyEffect(disasterCanvas, dCtx, 100, true);
     });
 
     undoDisasterBtn.addEventListener("click", () => {
       isDisasterMode = false;
       disasterOverlay.classList.remove("active");
-      if (mediaType === "image") renderOnce();
+      renderOnce();
     });
 
     saveBtn.addEventListener("click", () => {
-      if (!mediaType) return;
-      if (mediaType === "video") {
-        toggleRecordVideo(previewCanvas);
-      } else {
-        const ext = currentMode === "potato" ? "jpg" : "png";
-        downloadCanvasImage(previewCanvas, `${currentMode}_${pixelLevel}_${slider.value}pct.${ext}`);
-      }
+      const ext = currentMode === "potato" ? "jpg" : "png";
+      downloadCanvasImage(previewCanvas, `${currentMode}_${pixelLevel}_${slider.value}pct.${ext}`);
     });
 
     savePotatoBtn.addEventListener("click", () => {
-      if (!mediaType) return;
-      if (mediaType === "video") {
-        toggleRecordVideo(disasterCanvas);
-      } else {
-        const ext = currentMode === "potato" ? "jpg" : "png";
-        downloadCanvasImage(disasterCanvas, `${currentMode}_${pixelLevel}_disaster.${ext}`);
-      }
+      const ext = currentMode === "potato" ? "jpg" : "png";
+      downloadCanvasImage(disasterCanvas, `${currentMode}_${pixelLevel}_disaster.${ext}`);
     });
 
     resetBtn.addEventListener("click", () => {
       generateRandomWarp();
       slider.value = 0;
-      if (mediaType === "image") renderOnce();
-      else updateStatusText();
+      renderOnce();
     });
   </script>
 </body>
