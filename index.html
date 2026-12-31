@@ -48,14 +48,14 @@
     .frame.has::after { content: "Tap for Disaster"; position: absolute; bottom: 5px; right: 8px; font-size: 11px; color: #888; background: rgba(0,0,0,0.7); padding: 2px 5px; }
     #previewCanvas { max-width: 100%; max-height: 300px; display: none; }
 
-    /* ГИДРАВЛИЧЕСКИЙ ПРЕСС (полностью раздвинут на старте, задвигаешь сам!) */
+    /* ГИДРАВЛИЧЕСКИЙ ПРЕСС (как на 1 и 2 скрине: открыт на старте, закрываешь сам!) */
     .press-stage { display: none; width: 100%; max-width: 440px; flex-direction: column; align-items: center; margin-bottom: 16px; }
     .press-stage.active { display: flex; }
     .press-chamber { width: 100%; height: 320px; border: 1px dashed #3d3d3d; background: #141414; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14px; overflow: hidden; }
     .press-top-assembly { width: 88%; display: flex; flex-direction: column; align-items: center; z-index: 3; }
     .press-rod { width: 68px; height: 260px; background: linear-gradient(90deg, #4b4b4b, #bcbcbc 45%, #585858); border-left: 1px solid #2b2b2b; border-right: 1px solid #2b2b2b; }
     .press-plate { width: 100%; height: 18px; background: linear-gradient(180deg, #9d9d9d, #5e5e5e 60%, #3d3d3d); border: 1px solid #222; border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,0.7); }
-    .press-img-box { width: 82%; height: 225px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0d0d0d; position: relative; }
+    .press-img-box { width: 82%; height: 235px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0d0d0d; position: relative; }
     .press-ph { color: #666; font-size: 14px; position: absolute; pointer-events: none; }
     #pressCanvas { width: 100%; height: 100%; display: block; }
     .press-bottom-assembly { width: 88%; display: flex; flex-direction: column; align-items: center; z-index: 3; }
@@ -169,7 +169,7 @@
       <canvas id="previewCanvas"></canvas>
     </div>
 
-    <!-- ГИДРАВЛИЧЕСКИЙ ПРЕСС (раздвинут с фото внутри, задвигаешь сам!) -->
+    <!-- ГИДРАВЛИЧЕСКИЙ ПРЕСС (открыт на старте, закрываешь сам!) -->
     <div class="press-stage" id="pressStage">
       <div class="press-chamber">
         <div class="press-top-assembly">
@@ -271,7 +271,7 @@
     document.querySelectorAll("#snowBlurTabs .tab").forEach(b => b.onclick = () => { snowBlur = b.dataset.v; localStorage.setItem("p_blur", snowBlur); updateSnowUI(); });
     updateSnowUI();
 
-    // === РЕДАКТОР ИСКАЖЕНИЙ, НАСТОЯЩИЙ ЖМЫХ (SEAM CARVING) И ПРЕСС ===
+    // === РЕДАКТОР ИСКАЖЕНИЙ, ЖМЫХА И ПРЕССА ===
     const pCanvas = document.getElementById("previewCanvas"), pCtx = pCanvas.getContext("2d");
     const pressCanvas = document.getElementById("pressCanvas"), pressCtx = pressCanvas.getContext("2d");
     const dCanvas = document.getElementById("disasterCanvas"), dCtx = dCanvas.getContext("2d");
@@ -285,7 +285,6 @@
     let srcImg = null, isDis = false, mode = "potato", pixLvl = "med", txtColor = "#ffffff", cfg = null;
     let pressSubMode = "classic";
     let crushTimer = null;
-    let zhmyhCacheKey = "", zhmyhCacheCanvas = null;
     const rnd = (a, b) => a + Math.random() * (b - a);
 
     function genCfg() {
@@ -303,9 +302,12 @@
         tilt: rnd(-0.10, 0.10),
         sqX: rnd(0.62, 0.74),
         stY: rnd(1.15, 1.28),
-        zSeed: Math.random() * 10
+        // Случайное небольшое смещение для жмыха как на 3-м скрине
+        zEyeOffX: rnd(-0.02, 0.02),
+        zEyeOffY: rnd(-0.02, 0.02),
+        zEyePower: rnd(0.88, 1.05),
+        zJawPinch: rnd(0.62, 0.78)
       };
-      zhmyhCacheKey = "";
     }
     genCfg();
 
@@ -356,158 +358,6 @@
       return c;
     }
 
-    // === НАСТОЯЩИЙ ЖМЫХ (SEAM CARVING / CONTENT-AWARE SCALE) ===
-    // Удаляет швы с наименьшей энергией (фон), стягивая и смешно жмыхая главные черты лица/объекта!
-    function removeVerticalSeam(data, w, h) {
-      const energy = new Float32Array(w * h);
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const i = (y * w + x) * 4;
-          const l = (y * w + Math.max(0, x - 1)) * 4;
-          const r = (y * w + Math.min(w - 1, x + 1)) * 4;
-          const u = (Math.max(0, y - 1) * w + x) * 4;
-          const d = (Math.min(h - 1, y + 1) * w + x) * 4;
-          const dx = Math.abs(data[r] - data[l]) + Math.abs(data[r + 1] - data[l + 1]) + Math.abs(data[r + 2] - data[l + 2]);
-          const dy = Math.abs(data[d] - data[u]) + Math.abs(data[d + 1] - data[u + 1]) + Math.abs(data[d + 2] - data[u + 2]);
-          energy[y * w + x] = dx + dy;
-        }
-      }
-
-      const dp = new Float32Array(w * h);
-      for (let x = 0; x < w; x++) dp[x] = energy[x];
-      for (let y = 1; y < h; y++) {
-        const row = y * w, prev = (y - 1) * w;
-        for (let x = 0; x < w; x++) {
-          let m = dp[prev + x];
-          if (x > 0 && dp[prev + x - 1] < m) m = dp[prev + x - 1];
-          if (x < w - 1 && dp[prev + x + 1] < m) m = dp[prev + x + 1];
-          dp[row + x] = energy[row + x] + m;
-        }
-      }
-
-      const seam = new Int32Array(h);
-      let minX = 0, minVal = dp[(h - 1) * w];
-      for (let x = 1; x < w; x++) {
-        if (dp[(h - 1) * w + x] < minVal) { minVal = dp[(h - 1) * w + x]; minX = x; }
-      }
-      seam[h - 1] = minX;
-      for (let y = h - 2; y >= 0; y--) {
-        const prev = y * w, cx = seam[y + 1];
-        let bestX = cx, bestV = dp[prev + cx];
-        if (cx > 0 && dp[prev + cx - 1] < bestV) { bestV = dp[prev + cx - 1]; bestX = cx - 1; }
-        if (cx < w - 1 && dp[prev + cx + 1] < bestV) { bestX = cx + 1; }
-        seam[y] = bestX;
-      }
-
-      const newW = w - 1;
-      const out = new Uint8ClampedArray(newW * h * 4);
-      for (let y = 0; y < h; y++) {
-        const sx = seam[y];
-        const srcRow = y * w * 4, dstRow = y * newW * 4;
-        if (sx > 0) out.set(data.subarray(srcRow, srcRow + sx * 4), dstRow);
-        if (sx < w - 1) out.set(data.subarray(srcRow + (sx + 1) * 4, srcRow + w * 4), dstRow + sx * 4);
-      }
-      return { data: out, w: newW, h };
-    }
-
-    function removeHorizontalSeam(data, w, h) {
-      const energy = new Float32Array(w * h);
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const l = (y * w + Math.max(0, x - 1)) * 4;
-          const r = (y * w + Math.min(w - 1, x + 1)) * 4;
-          const u = (Math.max(0, y - 1) * w + x) * 4;
-          const d = (Math.min(h - 1, y + 1) * w + x) * 4;
-          const dx = Math.abs(data[r] - data[l]) + Math.abs(data[r + 1] - data[l + 1]) + Math.abs(data[r + 2] - data[l + 2]);
-          const dy = Math.abs(data[d] - data[u]) + Math.abs(data[d + 1] - data[u + 1]) + Math.abs(data[d + 2] - data[u + 2]);
-          energy[y * w + x] = dx + dy;
-        }
-      }
-
-      const dp = new Float32Array(w * h);
-      for (let y = 0; y < h; y++) dp[y * w] = energy[y * w];
-      for (let x = 1; x < w; x++) {
-        for (let y = 0; y < h; y++) {
-          let m = dp[y * w + x - 1];
-          if (y > 0 && dp[(y - 1) * w + x - 1] < m) m = dp[(y - 1) * w + x - 1];
-          if (y < h - 1 && dp[(y + 1) * w + x - 1] < m) m = dp[(y + 1) * w + x - 1];
-          dp[y * w + x] = energy[y * w + x] + m;
-        }
-      }
-
-      const seam = new Int32Array(w);
-      let minY = 0, minVal = dp[w - 1];
-      for (let y = 1; y < h; y++) {
-        if (dp[y * w + w - 1] < minVal) { minVal = dp[y * w + w - 1]; minY = y; }
-      }
-      seam[w - 1] = minY;
-      for (let x = w - 2; x >= 0; x--) {
-        const cy = seam[x + 1];
-        let bestY = cy, bestV = dp[cy * w + x];
-        if (cy > 0 && dp[(cy - 1) * w + x] < bestV) { bestV = dp[(cy - 1) * w + x]; bestY = cy - 1; }
-        if (cy < h - 1 && dp[(cy + 1) * w + x] < bestV) { bestY = cy + 1; }
-        seam[x] = bestY;
-      }
-
-      const newH = h - 1;
-      const out = new Uint8ClampedArray(w * newH * 4);
-      for (let x = 0; x < w; x++) {
-        const sy = seam[x];
-        let dstY = 0;
-        for (let y = 0; y < h; y++) {
-          if (y === sy) continue;
-          const si = (y * w + x) * 4, di = (dstY * w + x) * 4;
-          out[di] = data[si]; out[di + 1] = data[si + 1]; out[di + 2] = data[si + 2]; out[di + 3] = 255;
-          dstY++;
-        }
-      }
-      return { data: out, w, h: newH };
-    }
-
-    function applyTrueZhmyh(comp, strength) {
-      if (strength <= 0.02) return comp;
-      const key = `${comp.width}x${comp.height}_${Math.round(strength * 100)}_${document.getElementById("topTxt").value}_${document.getElementById("botTxt").value}`;
-      if (zhmyhCacheKey === key && zhmyhCacheCanvas) return zhmyhCacheCanvas;
-
-      // Рабочее разрешение 170px даёт мгновенный и супер-аутентичный Content-Aware Scale как в Photoshop / мемах
-      const maxSide = 175;
-      const sc = Math.max(comp.width, comp.height) > maxSide ? maxSide / Math.max(comp.width, comp.height) : 1;
-      let w = Math.max(40, Math.round(comp.width * sc));
-      let h = Math.max(40, Math.round(comp.height * sc));
-
-      const tmp = document.createElement("canvas");
-      tmp.width = w; tmp.height = h;
-      const tx = tmp.getContext("2d");
-      tx.drawImage(comp, 0, 0, w, h);
-      let img = { data: tx.getImageData(0, 0, w, h).data, w, h };
-
-      const seamsX = Math.round(w * 0.44 * strength);
-      const seamsY = Math.round(h * 0.38 * strength);
-
-      for (let i = 0; i < seamsX && img.w > 24; i++) {
-        img = removeVerticalSeam(img.data, img.w, img.h);
-      }
-      for (let i = 0; i < seamsY && img.h > 24; i++) {
-        img = removeHorizontalSeam(img.data, img.w, img.h);
-      }
-
-      const carved = document.createElement("canvas");
-      carved.width = img.w; carved.height = img.h;
-      carved.getContext("2d").putImageData(new ImageData(img.data, img.w, img.h), 0, 0);
-
-      // Растягиваем жмыхнутое изображение обратно в исходный формат кадра
-      const res = document.createElement("canvas");
-      res.width = comp.width; res.height = comp.height;
-      const rCtx = res.getContext("2d");
-      rCtx.imageSmoothingEnabled = true;
-      rCtx.imageSmoothingQuality = "high";
-      rCtx.drawImage(carved, 0, 0, comp.width, comp.height);
-
-      zhmyhCacheKey = key;
-      zhmyhCacheCanvas = res;
-      return res;
-    }
-
     function smoothBulge(x, y, bx, by, r, p) {
       const dx = x - bx, dy = y - by, dist = Math.hypot(dx, dy);
       if (dist >= r || dist === 0) return [0, 0];
@@ -539,7 +389,7 @@
     function warpPixels(srcData, w, h, s, ext) {
       const dstData = new ImageData(w, h), src = srcData.data, dst = dstData.data;
       const minD = Math.min(w, h);
-      const str = ext ? 0.95 : s;
+      const str = ext ? 1.0 : s;
 
       for (let y = 0; y < h; y++) {
         const ny = y / h, edgeY = Math.sin(ny * Math.PI);
@@ -549,14 +399,35 @@
           let sx = x, sy = y;
 
           if (str > 0.01) {
-            for (const b of cfg.bulges) {
-              const [dx, dy] = smoothBulge(x, y, w * b.nx, h * b.ny, minD * b.r, b.p * str);
-              sx += dx * edgeFade; sy += dy * edgeFade;
+            if (mode === "zhmyh") {
+              // ТОЧНО КАК НА 3-М СКРИНЕ С КОТОМ:
+              // 1. Два огромных раздутых миндалевидных глаза на пол-лица
+              const eyeR = minD * 0.44;
+              const [dx1, dy1] = smoothBulge(x, y, w * (0.31 + cfg.zEyeOffX), h * (0.43 + cfg.zEyeOffY), eyeR, cfg.zEyePower * str);
+              const [dx2, dy2] = smoothBulge(x, y, w * (0.69 + cfg.zEyeOffX), h * (0.44 - cfg.zEyeOffY), eyeR, cfg.zEyePower * str);
+              sx += dx1 + dx2;
+              sy += dy1 + dy2;
+
+              // 2. Резкое треугольное (V-образное) сужение нижней половины лица (щёки, рот, подбородок)
+              if (ny > 0.36) {
+                const lowerT = Math.min(1, (ny - 0.36) / 0.64);
+                const vCurve = Math.sin(lowerT * Math.PI * 0.85);
+                sx += (nx - 0.5) * w * cfg.zJawPinch * vCurve * edgeX * str;
+              }
+
+              // 3. Вытягивание центральной оси носа и губ вниз
+              const noseAxis = Math.exp(-Math.pow((nx - 0.5) / 0.22, 2)) * edgeY;
+              sy -= noseAxis * h * 0.16 * str;
+            } else {
+              for (const b of cfg.bulges) {
+                const [dx, dy] = smoothBulge(x, y, w * b.nx, h * b.ny, minD * b.r, b.p * str);
+                sx += dx * edgeFade; sy += dy * edgeFade;
+              }
+              sx += (nx - cfg.peakX) * w * ((ny - cfg.pivY) * cfg.triDir) * cfg.wedge * edgeFade * str;
+              const drop = Math.exp(-Math.pow((nx - cfg.peakX) / 0.35, 2)) * (cfg.triDir > 0 ? edgeY : -edgeY);
+              sy -= drop * h * cfg.drop * str;
+              sy += (nx - 0.5) * h * cfg.tilt * edgeFade * str;
             }
-            sx += (nx - cfg.peakX) * w * ((ny - cfg.pivY) * cfg.triDir) * cfg.wedge * edgeFade * str;
-            const drop = Math.exp(-Math.pow((nx - cfg.peakX) / 0.35, 2)) * (cfg.triDir > 0 ? edgeY : -edgeY);
-            sy -= drop * h * cfg.drop * str;
-            sy += (nx - 0.5) * h * cfg.tilt * edgeFade * str;
           }
 
           const [r, g, b] = sampleBilinear(src, w, h, sx, sy);
@@ -578,9 +449,10 @@
     }
 
     // === ГИДРАВЛИЧЕСКИЙ ПРЕСС ===
-    // При val = 0 пресс ПОЛНОСТЬЮ РАЗДВИНУТ (225px), а фото внутри стоит в исходном несжатом виде!
+    // При val = 0 пресс ОТКРЫТ (высота камеры 235px), фото стоит в полный рост без сжатия.
+    // Когда нажимаешь Hold to crush или двигаешь ползунок — плита опускается и закрывает пресс, сплющивая фото!
     function renderPress(val) {
-      const maxH = 225;
+      const maxH = 235;
       const ratio = val <= 100
         ? Math.max(0.14, 1 - (val / 100) * 0.86)
         : Math.max(0.04, 0.14 * Math.pow(0.985, val - 100));
@@ -595,7 +467,7 @@
       document.getElementById("pressPh").style.display = "none";
       const comp = composeImg();
 
-      // При 0% рисуем фото в его родных пропорциях (contain) без искажений, чтобы пресс выглядел раздвинутым
+      // При 0% фото стоит внутри открытого пресса в исходном размере (без сплющивания)
       const boxW = 360;
       if (val === 0) {
         const fitScale = Math.min(boxW / comp.width, maxH / comp.height);
@@ -610,7 +482,7 @@
         return;
       }
 
-      // Когда ты задвигаешь пресс (val > 0), фото плющится между плитами и расплывается в стороны!
+      // При закрытии пресса фото плющится между плитами и расплывается в стороны
       const outW = comp.width;
       const outH = Math.max(14, Math.round(comp.height * ratio));
       pressCanvas.width = outW;
@@ -637,19 +509,7 @@
       const comp = composeImg();
       const t = ext ? 1 : Math.min(1, val / 100);
 
-      // 1. Настоящий ЖМЫХ (Seam Carving / Content-Aware Scale)
-      if (mode === "zhmyh") {
-        const zhmyhed = applyTrueZhmyh(comp, ext ? 1.0 : t);
-        targetC.width = zhmyhed.width;
-        targetC.height = zhmyhed.height;
-        targetCtx.imageSmoothingEnabled = true;
-        targetCtx.imageSmoothingQuality = "high";
-        targetCtx.clearRect(0, 0, targetC.width, targetC.height);
-        targetCtx.drawImage(zhmyhed, 0, 0);
-        return;
-      }
-
-      // 2. Пиксели
+      // 1. Пиксели
       if (mode === "pixel") {
         targetC.width = comp.width; targetC.height = comp.height;
         targetCtx.imageSmoothingEnabled = true; targetCtx.drawImage(comp, 0, 0);
@@ -660,13 +520,19 @@
         return;
       }
 
-      const stX = ext ? cfg.sqX : 1 - t * (1 - cfg.sqX);
-      const stY = ext ? cfg.stY : 1 + t * (cfg.stY - 1);
+      // В режиме Жмых пропорции слегка вытягиваются вверх и сужаются по бокам, как на 3-м скрине
+      const stX = mode === "zhmyh"
+        ? (ext ? 0.66 : 1 - t * 0.30)
+        : (ext ? cfg.sqX : 1 - t * (1 - cfg.sqX));
+      const stY = mode === "zhmyh"
+        ? (ext ? 1.32 : 1 + t * 0.26)
+        : (ext ? cfg.stY : 1 + t * (cfg.stY - 1));
+
       const fw = Math.max(60, Math.round(comp.width * stX));
       const fh = Math.max(60, Math.round(comp.height * stY));
 
-      // 3. Без пикселей
-      if (mode === "clean") {
+      // 2. Без пикселей и Жмых (чётко, гладко, без поломки краёв)
+      if (mode === "clean" || mode === "zhmyh") {
         const maxSide = Math.max(fw, fh);
         const cleanScale = maxSide > 750 ? 750 / maxSide : 1;
         const ww = Math.round(fw * cleanScale), wh = Math.round(fh * cleanScale);
@@ -683,7 +549,7 @@
         return;
       }
 
-      // 4. Обычное (Potato)
+      // 3. Обычное (Potato)
       const minW = { low: 0.48, med: 0.28, high: 0.16 }[pixLvl];
       const sc = ext ? minW : Math.max(minW + 0.03, 1 - Math.pow(t, 1.15) * { low: 0.40, med: 0.65, high: 0.80 }[pixLvl]);
       const ww = Math.max(56, Math.round(fw * sc)), wh = Math.max(56, Math.round(fh * sc));
@@ -739,7 +605,7 @@
       if (isPress) {
         slider.max = pressSubMode === "infinite" ? "500" : "100";
         if (resetPressToOpen) {
-          // Пресс раздвинут на 0% — задвигаешь его сам!
+          // Пресс открыт на 0% — закрываешь его сам кнопкой Hold to crush!
           slider.value = 0;
         } else if (pressSubMode !== "infinite" && parseInt(slider.value, 10) > 100) {
           slider.value = 100;
@@ -795,7 +661,7 @@
           document.getElementById("phText").style.display = "none";
           pCanvas.style.display = "block";
           document.getElementById("frame").classList.add("has");
-          // В прессе фото встаёт в раздвинутый пресс (0%), задвигаешь сам!
+          // В прессе фото стоит внутри открытого пресса (0%), закрываешь сам!
           slider.value = mode === "press" ? 0 : 85;
           update();
         };
