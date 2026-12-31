@@ -43,9 +43,27 @@
     .dot { width: 22px; height: 22px; border: 2px solid #444; border-radius: 50%; cursor: pointer; }
     .dot.active { border-color: #fff; transform: scale(1.12); }
     .sz-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #999; }
-    .frame { width: 100%; max-width: 440px; min-height: 230px; border: 1px dashed #3d3d3d; padding: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; background: rgba(20,20,20,0.9); cursor: pointer; position: relative; }
+
+    /* Обычная рамка предпросмотра */
+    .frame { width: 100%; max-width: 440px; min-height: 230px; border: 1px dashed #3d3d3d; padding: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 18px; background: rgba(20,20,20,0.9); cursor: pointer; position: relative; }
     .frame.has::after { content: "Tap for Disaster"; position: absolute; bottom: 5px; right: 8px; font-size: 11px; color: #888; background: rgba(0,0,0,0.7); padding: 2px 5px; }
     #previewCanvas { max-width: 100%; max-height: 300px; display: none; }
+
+    /* Сцена ГИДРАВЛИЧЕСКОГО ПРЕССА (режим Сжатие как на 3 и 4 скрине) */
+    .press-stage { display: none; width: 100%; max-width: 440px; flex-direction: column; align-items: center; margin-bottom: 16px; }
+    .press-stage.active { display: flex; }
+    .press-chamber { width: 100%; height: 290px; border: 1px dashed #3d3d3d; background: #141414; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 12px; overflow: hidden; }
+    .press-piston-wrap { width: 88%; display: flex; flex-direction: column; align-items: center; z-index: 2; }
+    .press-rod { width: 64px; height: 180px; background: linear-gradient(90deg, #555, #b5b5b5, #555); border-left: 1px solid #333; border-right: 1px solid #333; margin-bottom: -1px; }
+    .press-plate { width: 100%; height: 18px; background: linear-gradient(180deg, #a8a8a8, #666, #444); border: 1px solid #222; border-radius: 3px; z-index: 2; }
+    .press-img-wrap { width: 82%; height: 195px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0e0e0e; }
+    #pressCanvas { width: 100%; height: 100%; object-fit: fill; display: block; }
+    .press-modes { display: flex; gap: 10px; margin: 16px 0 12px; width: 100%; justify-content: center; }
+    .pmode-btn { background: transparent; color: #fff; border: 1px solid #555; padding: 12px 18px; font-size: 16px; cursor: pointer; flex: 1; max-width: 140px; }
+    .pmode-btn.active { border-color: #fff; background: #262626; font-weight: 700; }
+    .crush-btn { background: #ffffff; color: #161616; border: none; padding: 15px 32px; font-size: 18px; font-weight: 700; cursor: pointer; margin-bottom: 18px; min-width: 210px; touch-action: none; }
+    .crush-btn:active { background: #dcdcdc; transform: scale(0.98); }
+
     .slider-box { width: 100%; max-width: 440px; margin-bottom: 14px; }
     input[type="range"] { -webkit-appearance: none; width: 100%; height: 3px; background: #444; outline: none; cursor: pointer; }
     input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; cursor: pointer; }
@@ -102,8 +120,8 @@
           <button class="tab active" data-m="potato">Обычное</button>
           <button class="tab" data-m="pixel">Пиксели</button>
           <button class="tab" data-m="clean">Без пикселей</button>
-          <button class="tab" data-m="squeeze">Сжатие</button>
           <button class="tab" data-m="zhmyh">Жмых</button>
+          <button class="tab" data-m="press">Сжатие</button>
         </div>
       </div>
       <div>
@@ -138,14 +156,36 @@
       <div class="sz-row"><span>Размер:</span><input type="range" id="szSlider" min="5" max="20" value="11" /></div>
     </div>
 
+    <!-- Обычная рамка для всех режимов кроме пресса -->
     <div class="frame" id="frame">
       <span id="phText" style="color:#666">No photo uploaded</span>
       <canvas id="previewCanvas"></canvas>
     </div>
 
+    <!-- ГИДРАВЛИЧЕСКИЙ ПРЕСС (вкладка "Сжатие" как на 3 и 4 скрине) -->
+    <div class="press-stage" id="pressStage">
+      <div class="press-chamber">
+        <div class="press-piston-wrap">
+          <div class="press-rod"></div>
+          <div class="press-plate"></div>
+        </div>
+        <div class="press-img-wrap" id="pressImgWrap">
+          <canvas id="pressCanvas"></canvas>
+        </div>
+        <div class="press-plate" style="width:88%"></div>
+      </div>
+
+      <div class="press-modes">
+        <button class="pmode-btn active" id="pmClassic">Classic</button>
+        <button class="pmode-btn" id="pmInfinite">∞ Infinite</button>
+      </div>
+
+      <button class="crush-btn" id="crushBtn">Hold to crush</button>
+    </div>
+
     <div class="slider-box">
       <input type="range" id="slider" min="0" max="100" value="0" />
-      <div class="s-lbls"><span>Normal</span><span id="rLbl">Potato</span></div>
+      <div class="s-lbls"><span id="lLbl">Normal</span><span id="rLbl">Potato</span></div>
     </div>
 
     <div class="status" id="statusTxt">0% destroyed</div>
@@ -220,32 +260,32 @@
 
     // === ОСНОВНОЙ РЕДАКТОР ===
     const pCanvas = document.getElementById("previewCanvas"), pCtx = pCanvas.getContext("2d");
+    const pressCanvas = document.getElementById("pressCanvas"), pressCtx = pressCanvas.getContext("2d");
     const dCanvas = document.getElementById("disasterCanvas"), dCtx = dCanvas.getContext("2d");
-    const slider = document.getElementById("slider"), statusTxt = document.getElementById("statusTxt"), rLbl = document.getElementById("rLbl");
+    const slider = document.getElementById("slider"), statusTxt = document.getElementById("statusTxt");
+    const lLbl = document.getElementById("lLbl"), rLbl = document.getElementById("rLbl");
+
     let visits = parseInt(localStorage.getItem("potato_visits") || "8", 10);
     document.getElementById("visitsNum").textContent = visits;
     localStorage.setItem("potato_visits", visits + 1);
 
     let srcImg = null, isDis = false, mode = "potato", pixLvl = "med", txtColor = "#ffffff", cfg = null;
+    let pressInfinite = false, crushTimer = null;
     const rnd = (a, b) => a + Math.random() * (b - a);
 
     function genCfg() {
-      const bulges = Array.from({ length: Math.floor(rnd(4, 7)) }, () => ({
-        nx: rnd(0.18, 0.82), ny: rnd(0.22, 0.78), r: rnd(0.28, 0.48),
-        p: (Math.random() > 0.35 ? 1 : -1) * rnd(0.65, 1.3)
-      }));
-      // Параметры эффекта Жмых из CapCut (Content-Aware Scale: сетка неравномерного смятия и стягивания)
-      const zhmyhNodes = Array.from({ length: 6 }, () => ({
-        nx: rnd(0.15, 0.85), ny: rnd(0.15, 0.85),
-        rx: rnd(0.25, 0.55), ry: rnd(0.25, 0.55),
-        pullX: rnd(-0.45, 0.45), pullY: rnd(-0.45, 0.45)
+      const bulges = Array.from({ length: Math.floor(rnd(3, 6)) }, () => ({
+        nx: rnd(0.18, 0.82), ny: rnd(0.22, 0.78), r: rnd(0.30, 0.48),
+        p: (Math.random() > 0.35 ? 1 : -1) * rnd(0.7, 1.3)
       }));
       cfg = {
-        bulges, zhmyhNodes,
+        bulges,
         triDir: Math.random() > 0.35 ? 1 : -1, wedge: rnd(0.45, 0.82),
         pivY: rnd(0.2, 0.45), peakX: rnd(0.32, 0.68), drop: rnd(0.12, 0.24),
         tilt: rnd(-0.18, 0.18), sqX: rnd(0.38, 0.52), stY: rnd(1.28, 1.52),
-        pinchX: rnd(0.4, 0.6), pinchY: rnd(0.4, 0.6)
+        // Случайное смещение для эффекта Жмых (как на 1 и 2 фото: огромные глаза и узкий подбородок)
+        zEyeShiftX: rnd(-0.04, 0.04), zEyeShiftY: rnd(-0.04, 0.04),
+        zEyePower: rnd(0.85, 1.15), zJawPinch: rnd(0.58, 0.76)
       };
     }
     genCfg();
@@ -262,7 +302,7 @@
       const f = document.getElementById("fontSel").value;
       const up = f === "impact" || f === "arial";
       const fonts = { impact: 'Impact,"Oswald",sans-serif', lobster: '"Lobster",cursive', comic: '"Comic Sans MS","Comic Neue",cursive', arial: '"Arial Black",sans-serif' };
-      const fs = Math.max(16, Math.round(Math.min(c.width, c.height) * (sliderValue("szSlider") / 100)));
+      const fs = Math.max(16, Math.round(Math.min(c.width, c.height) * (parseInt(document.getElementById("szSlider").value, 10) / 100)));
       x.font = `900 ${fs}px ${fonts[f]}`;
       x.textAlign = "center"; x.fillStyle = txtColor;
       x.strokeStyle = txtColor === "#000000" ? "#fff" : "#000";
@@ -297,7 +337,12 @@
       return c;
     }
 
-    function sliderValue(id) { return parseInt(document.getElementById(id).value, 10); }
+    function applyBulge(x, y, bx, by, r, p) {
+      const dx = x - bx, dy = y - by, dist = Math.hypot(dx, dy);
+      if (dist >= r || dist === 0) return [0, 0];
+      const f = Math.pow(1 - dist / r, 1.25) * p;
+      return [-dx * f, -dy * f];
+    }
 
     function warpPixels(srcData, w, h, s, ext) {
       const dstData = new ImageData(w, h), src = srcData.data, dst = dstData.data;
@@ -306,44 +351,34 @@
       for (let y = 0; y < h; y++) {
         const ny = y / h, envY = Math.sin(ny * Math.PI);
         for (let x = 0; x < w; x++) {
-          const nx = x / w, envX = Math.sin(nx * Math.PI), env = envX * envY;
+          const nx = x / w;
           let sx = x, sy = y;
 
           if (s > 0.01) {
-            if (mode === "squeeze") {
-              // Сжатие всего внутрь
-              const cx = w * cfg.pinchX, cy = h * cfg.pinchY;
-              const dx = x - cx, dy = y - cy, dist = Math.hypot(dx, dy);
-              const maxR = Math.hypot(w, h) * 0.55;
-              if (dist > 0) {
-                const f = 1 + (ext ? 0.95 : s * 0.75) * Math.pow(1 - Math.min(1, dist / maxR) * 0.5, 1.5) * 2.5;
-                sx = cx + dx * f; sy = cy + dy * f;
-              }
-            } else if (mode === "zhmyh") {
-              // Эффект "Жмых" из CapCut (Content-Aware Scale: жёсткое неравномерное смятие и перекос черт)
-              const zStr = ext ? 1.45 : s * 1.25;
-              for (const nd of cfg.zhmyhNodes) {
-                const dx = nx - nd.nx, dy = ny - nd.ny;
-                const d = Math.sqrt((dx * dx) / (nd.rx * nd.rx) + (dy * dy) / (nd.ry * nd.ry));
-                if (d < 1) {
-                  const inf = Math.pow(1 - d, 1.6) * zStr * env;
-                  sx += nd.pullX * w * inf;
-                  sy += nd.pullY * h * inf;
-                }
-              }
-              // Дополнительное "всасывание" центра как в CapCut
-              sx += (nx - 0.5) * w * 0.42 * env * zStr;
-              sy += (ny - 0.5) * h * 0.35 * env * zStr;
+            if (mode === "zhmyh") {
+              // ЭФФЕКТ "ЖМЫХ" КАК НА 1 И 2 ФОТО:
+              // 1. Два огромных выпуклых глаза в верхней-средней зоне
+              const str = ext ? 1.25 : s;
+              const eyeR = minD * 0.42;
+              const [dx1, dy1] = applyBulge(x, y, w * (0.34 + cfg.zEyeShiftX), h * (0.45 + cfg.zEyeShiftY), eyeR, cfg.zEyePower * str);
+              const [dx2, dy2] = applyBulge(x, y, w * (0.66 + cfg.zEyeShiftX), h * (0.46 - cfg.zEyeShiftY), eyeR, cfg.zEyePower * str);
+              sx += dx1 + dx2;
+              sy += dy1 + dy2;
+
+              // 2. Резкое втягивание и заужение нижней половины лица (щёк/челюсти) внутрь как бутылочное горлышко
+              const lowerFactor = Math.max(0, (ny - 0.38) / 0.62); // 0 вверху -> 1 внизу
+              const pinchCurve = Math.sin(Math.min(1, lowerFactor * 1.15) * Math.PI * 0.75);
+              sx += (nx - 0.5) * w * cfg.zJawPinch * pinchCurve * str;
+
+              // 3. Лёгкое вытягивание носа/рта вниз
+              const centerDrop = Math.max(0, 1 - Math.abs(nx - 0.5) * 2.4) * Math.sin(ny * Math.PI);
+              sy -= centerDrop * h * 0.14 * str;
             } else {
-              // Треугольное искажение ("Обычное" и "Без пикселей")
+              // Обычное треугольное искажение ("Обычное" и "Без пикселей")
               const str = ext ? 1.32 : s * 1.08;
               for (const b of cfg.bulges) {
-                const bx = w * b.nx, by = h * b.ny, r = minD * b.r * (ext ? 1.12 : 1);
-                const dx = x - bx, dy = y - by, dist = Math.hypot(dx, dy);
-                if (dist < r && dist > 0) {
-                  const f = Math.pow(1 - dist / r, 1.28) * b.p * str;
-                  sx -= dx * f; sy -= dy * f;
-                }
+                const [dx, dy] = applyBulge(x, y, w * b.nx, h * b.ny, minD * b.r * (ext ? 1.12 : 1), b.p * str);
+                sx += dx; sy += dy;
               }
               sx += (nx - cfg.peakX) * w * ((ny - cfg.pivY) * cfg.triDir) * (ext ? cfg.wedge : cfg.wedge * 0.65) * str;
               const drop = (1 - Math.min(1, Math.abs(nx - cfg.peakX) * 2)) * (cfg.triDir > 0 ? envY : -envY);
@@ -371,10 +406,49 @@
       ctx2.drawImage(tmp, 0, 0, w, h);
     }
 
+    // Рендер режима ГИДРАВЛИЧЕСКОГО ПРЕССА (как на 3 и 4 скринах)
+    function renderPress(val) {
+      const comp = composeImg();
+      // Считаем степень сжатия высоты (в Classic: до 12% высоты на 100%; в Infinite: сплющивается ещё тоньше при >100%)
+      const ratio = val <= 100
+        ? Math.max(0.14, 1 - (val / 100) * 0.86)
+        : Math.max(0.03, 0.14 * Math.pow(0.985, val - 100));
+
+      const maxH = 195;
+      const curH = Math.max(6, Math.round(maxH * ratio));
+      document.getElementById("pressImgWrap").style.height = curH + "px";
+
+      const outW = comp.width;
+      const outH = Math.max(12, Math.round(comp.height * ratio));
+      pressCanvas.width = outW;
+      pressCanvas.height = outH;
+
+      pressCtx.imageSmoothingEnabled = true;
+      pressCtx.clearRect(0, 0, outW, outH);
+
+      // При сильном давлении пресса картинка слегка расплывается вширь (эффект расплющивания)
+      const bulgeSide = Math.min(0.25, (val / 100) * 0.14);
+      for (let y = 0; y < outH; y++) {
+        const ny = y / outH;
+        const belly = Math.sin(ny * Math.PI) * bulgeSide;
+        const sy = (y / outH) * comp.height;
+        const sh = Math.max(1, comp.height / outH);
+        const dx = -outW * belly * 0.5;
+        const dw = outW * (1 + belly);
+        pressCtx.drawImage(comp, 0, sy, comp.width, sh, dx, y, dw, 1);
+      }
+
+      if (val > 2 && pixLvl !== "low") {
+        const pMin = { low: 1, med: 0.22, high: 0.08 }[pixLvl];
+        const f = Math.max(pMin, 1 - Math.min(1, val / 100) * (1 - pMin));
+        pixelatePass(pressCanvas, pressCtx, outW, outH, f);
+      }
+    }
+
     function renderTo(targetC, targetCtx, val, ext) {
       if (!srcImg) return;
       const comp = composeImg();
-      const t = ext ? 1 : val / 100;
+      const t = ext ? 1 : Math.min(1, val / 100);
 
       if (mode === "pixel") {
         targetC.width = comp.width; targetC.height = comp.height;
@@ -386,14 +460,20 @@
         return;
       }
 
-      const stX = (mode === "potato" || mode === "clean") ? (ext ? cfg.sqX : 1 - t * (1 - cfg.sqX - 0.12)) : (mode === "squeeze" ? (ext ? 0.72 : 1 - t * 0.2) : 1);
-      const stY = (mode === "potato" || mode === "clean") ? (ext ? cfg.stY : 1 + t * (cfg.stY - 1) * 0.55) : 1;
+      // В режиме Жмых и Potato фото сужается по горизонтали и вытягивается по вертикали (как на 2-м скрине)
+      const stX = mode === "zhmyh"
+        ? (ext ? 0.52 : 1 - t * 0.36)
+        : (ext ? cfg.sqX : 1 - t * (1 - cfg.sqX - 0.12));
+      const stY = mode === "zhmyh"
+        ? (ext ? 1.48 : 1 + t * 0.32)
+        : (ext ? cfg.stY : 1 + t * (cfg.stY - 1) * 0.55);
+
       const fw = Math.max(50, Math.round(comp.width * stX));
       const fh = Math.max(50, Math.round(comp.height * stY));
 
       let sc = Math.max(fw, fh) > 600 ? 600 / Math.max(fw, fh) : 1;
-      if (mode === "potato") {
-        const minW = { low: 0.42, med: 0.16, high: 0.07 }[pixLvl];
+      if (mode === "potato" || (mode === "zhmyh" && ext)) {
+        const minW = { low: 0.42, med: 0.18, high: 0.08 }[pixLvl];
         sc = ext ? minW : Math.max(minW + 0.03, 1 - Math.pow(t, 1.15) * { low: 0.45, med: 0.78, high: 0.91 }[pixLvl]);
       }
 
@@ -404,12 +484,12 @@
       if (t > 0.01 || ext) wx.putImageData(warpPixels(wx.getImageData(0, 0, ww, wh), ww, wh, t, ext), 0, 0);
 
       targetC.width = fw; targetC.height = fh;
-      if (mode === "potato" && (t > 0.05 || ext)) {
-        const q = { low: ext ? 0.18 : Math.max(0.22, 0.9 - t * 0.65), med: ext ? 0.01 : Math.max(0.02, 0.85 - t * 0.83), high: ext ? 0.005 : Math.max(0.01, 0.7 - t * 0.69) }[pixLvl];
+      if ((mode === "potato" || (mode === "zhmyh" && ext)) && (t > 0.05 || ext)) {
+        const q = { low: ext ? 0.18 : Math.max(0.22, 0.9 - t * 0.65), med: ext ? 0.015 : Math.max(0.02, 0.85 - t * 0.83), high: ext ? 0.005 : Math.max(0.01, 0.7 - t * 0.69) }[pixLvl];
         const im = new Image();
         im.onload = () => {
           targetCtx.imageSmoothingEnabled = pixLvl !== "high";
-          targetCtx.filter = `contrast(${105 + t * 40}%) saturate(${105 + t * 32}%)`;
+          targetCtx.filter = `contrast(${105 + t * 35}%) saturate(${105 + t * 28}%)`;
           targetCtx.drawImage(im, 0, 0, fw, fh);
           targetCtx.filter = "none";
         };
@@ -418,21 +498,82 @@
         targetCtx.imageSmoothingEnabled = true;
         targetCtx.drawImage(wc, 0, 0, fw, fh);
         if (t > 0.02 && pixLvl !== "low") {
-          const pMin = { low: 1, med: ext ? 0.14 : 0.2, high: ext ? 0.04 : 0.065 }[pixLvl];
+          const pMin = { low: 1, med: ext ? 0.15 : 0.22, high: ext ? 0.045 : 0.07 }[pixLvl];
           pixelatePass(targetC, targetCtx, fw, fh, Math.max(pMin, 1 - Math.pow(t, 0.88) * (1 - pMin)));
         }
       }
     }
 
     function update() {
-      const v = sliderValue("slider");
-      const labels = { pixel: ["8-bit", "pixelated"], clean: ["Warped", "warped"], squeeze: ["Squeezed", "сжато"], zhmyh: ["Жмых", "жмыхнуто"], potato: ["Potato", "destroyed"] };
+      const v = parseInt(slider.value, 10);
+      if (mode === "press") {
+        lLbl.textContent = "Pressure";
+        rLbl.textContent = `${v}%`;
+        statusTxt.textContent = `${v}% destroyed`;
+        if (srcImg) renderPress(v);
+        if (isDis) renderTo(dCanvas, dCtx, 100, true);
+        return;
+      }
+
+      lLbl.textContent = "Normal";
+      const labels = { pixel: ["8-bit", "pixelated"], clean: ["Warped", "warped"], zhmyh: ["Жмых", "жмыхнуто"], potato: ["Potato", "destroyed"] };
       rLbl.textContent = labels[mode][0];
       statusTxt.textContent = `${v}% ${labels[mode][1]}`;
       if (!srcImg) return;
       renderTo(pCanvas, pCtx, v, false);
       if (isDis) renderTo(dCanvas, dCtx, 100, true);
     }
+
+    function switchModeUI() {
+      const isPress = mode === "press";
+      document.getElementById("frame").style.display = isPress ? "none" : "flex";
+      document.getElementById("pressStage").classList.toggle("active", isPress);
+
+      if (isPress) {
+        slider.max = pressInfinite ? "500" : "100";
+        if (!pressInfinite && parseInt(slider.value, 10) > 100) slider.value = 100;
+      } else {
+        slider.max = "100";
+        if (parseInt(slider.value, 10) > 100) slider.value = 100;
+      }
+      update();
+    }
+
+    // Удержание кнопки "Hold to crush" опускает пресс!
+    const crushBtn = document.getElementById("crushBtn");
+    function startCrush(e) {
+      if (e) e.preventDefault();
+      if (!srcImg) { document.getElementById("fileInp").click(); return; }
+      if (crushTimer) clearInterval(crushTimer);
+      crushTimer = setInterval(() => {
+        let cur = parseInt(slider.value, 10);
+        const maxVal = pressInfinite ? 500 : 100;
+        if (cur < maxVal) {
+          slider.value = cur + 2;
+          update();
+        }
+      }, 30);
+    }
+    function stopCrush() {
+      if (crushTimer) { clearInterval(crushTimer); crushTimer = null; }
+    }
+    crushBtn.addEventListener("mousedown", startCrush);
+    crushBtn.addEventListener("touchstart", startCrush, { passive: false });
+    addEventListener("mouseup", stopCrush);
+    addEventListener("touchend", stopCrush);
+
+    document.getElementById("pmClassic").onclick = () => {
+      pressInfinite = false;
+      document.getElementById("pmClassic").classList.add("active");
+      document.getElementById("pmInfinite").classList.remove("active");
+      switchModeUI();
+    };
+    document.getElementById("pmInfinite").onclick = () => {
+      pressInfinite = true;
+      document.getElementById("pmInfinite").classList.add("active");
+      document.getElementById("pmClassic").classList.remove("active");
+      switchModeUI();
+    };
 
     document.getElementById("upBtn").onclick = () => document.getElementById("fileInp").click();
     document.getElementById("fileInp").onchange = e => {
@@ -445,7 +586,7 @@
           document.getElementById("phText").style.display = "none";
           pCanvas.style.display = "block";
           document.getElementById("frame").classList.add("has");
-          if (sliderValue("slider") === 0) slider.value = 91;
+          if (parseInt(slider.value, 10) === 0) slider.value = mode === "press" ? 35 : 91;
           update();
         };
         im.src = ev.target.result;
@@ -455,7 +596,8 @@
 
     document.querySelectorAll("#modeTabs .tab").forEach(b => b.onclick = () => {
       document.querySelectorAll("#modeTabs .tab").forEach(x => x.classList.remove("active"));
-      b.classList.add("active"); mode = b.dataset.m; update();
+      b.classList.add("active"); mode = b.dataset.m;
+      switchModeUI();
     });
     document.querySelectorAll("#pixTabs .tab").forEach(b => b.onclick = () => {
       document.querySelectorAll("#pixTabs .tab").forEach(x => x.classList.remove("active"));
@@ -468,7 +610,7 @@
 
     ["topTxt", "botTxt", "szSlider", "slider"].forEach(id => document.getElementById(id).oninput = update);
     document.getElementById("fontSel").onchange = update;
-    document.getElementById("randBtn").onclick = () => { if (!srcImg) return; genCfg(); if (sliderValue("slider") < 30) slider.value = 91; update(); };
+    document.getElementById("randBtn").onclick = () => { if (!srcImg) return; genCfg(); if (parseInt(slider.value, 10) < 30) slider.value = 91; update(); };
     document.getElementById("rstBtn").onclick = () => { genCfg(); slider.value = 0; update(); };
 
     const openDis = () => { if (!srcImg) { document.getElementById("fileInp").click(); return; } genCfg(); isDis = true; document.getElementById("overlay").classList.add("active"); renderTo(dCanvas, dCtx, 100, true); };
@@ -481,14 +623,16 @@
       if (mode === "pixel") return;
       const rc = dCanvas.getBoundingClientRect();
       const nx = (e.clientX - rc.left) / rc.width, ny = (e.clientY - rc.top) / rc.height;
-      if (mode === "squeeze") { cfg.pinchX = nx; cfg.pinchY = ny; }
-      else if (mode === "zhmyh") { cfg.zhmyhNodes.push({ nx, ny, rx: 0.35, ry: 0.35, pullX: rnd(-0.4, 0.4), pullY: rnd(-0.4, 0.4) }); if (cfg.zhmyhNodes.length > 10) cfg.zhmyhNodes.shift(); }
-      else { cfg.bulges.push({ nx, ny, r: 0.38, p: 1.1 }); if (cfg.bulges.length > 9) cfg.bulges.shift(); }
+      cfg.bulges.push({ nx, ny, r: 0.38, p: 1.1 });
+      if (cfg.bulges.length > 9) cfg.bulges.shift();
       renderTo(dCanvas, dCtx, 100, true);
     };
 
     const dl = (c, name) => { if (!srcImg) return; const a = document.createElement("a"); a.download = name; a.href = c.toDataURL(mode === "potato" ? "image/jpeg" : "image/png", 0.85); a.click(); };
-    document.getElementById("saveBtn").onclick = () => dl(pCanvas, `${mode}_${sliderValue("slider")}pct.${mode === "potato" ? "jpg" : "png"}`);
+    document.getElementById("saveBtn").onclick = () => {
+      const target = mode === "press" ? pressCanvas : pCanvas;
+      dl(target, `${mode}_${slider.value}pct.${mode === "potato" ? "jpg" : "png"}`);
+    };
     document.getElementById("saveDisBtn").onclick = () => dl(dCanvas, `${mode}_disaster.${mode === "potato" ? "jpg" : "png"}`);
   </script>
 </body>
