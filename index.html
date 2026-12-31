@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,1475 +8,488 @@
   <link rel="apple-touch-icon" href="potato_avatar.png" />
   <meta property="og:title" content="Potato" />
   <meta property="og:image" content="potato_avatar.png" />
-
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    body {
-      background-color: #161616;
-      color: #ffffff;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px 16px 40px;
-      user-select: none;
-      -webkit-user-select: none;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    #snowCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 0;
-      filter: blur(3px);
-      transition: filter 0.2s, opacity 0.25s;
-    }
-
-    .app-content {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .settings-open-btn {
-      position: fixed;
-      top: 14px;
-      right: 14px;
-      z-index: 20;
-      background: rgba(22, 22, 22, 0.85);
-      color: #ffffff;
-      border: 1px solid #444;
-      padding: 8px 12px;
-      font-size: 14px;
-      cursor: pointer;
-      backdrop-filter: blur(4px);
-    }
-
-    .settings-open-btn:hover {
-      background: #282828;
-      border-color: #888;
-    }
-
-    .settings-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      z-index: 50;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .settings-modal.active {
-      display: flex;
-    }
-
-    .settings-box {
-      background: #1b1b1b;
-      border: 1px solid #444;
-      width: 100%;
-      max-width: 360px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .settings-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #333;
-      padding-bottom: 10px;
-    }
-
-    .settings-title {
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .settings-close {
-      background: transparent;
-      border: 1px solid #444;
-      color: #ccc;
-      padding: 4px 10px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    .setting-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .setting-row-inline {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .setting-label {
-      font-size: 14px;
-      color: #ddd;
-    }
-
-    .toggle-btn {
-      background: transparent;
-      border: 1px solid #555;
-      color: #fff;
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      min-width: 74px;
-    }
-
-    .toggle-btn.on {
-      background: #ffffff;
-      color: #161616;
-      border-color: #ffffff;
-    }
-
-    .title {
-      font-size: 56px;
-      font-weight: 800;
-      letter-spacing: -1.5px;
-      line-height: 1;
-      margin-bottom: 10px;
-      text-align: center;
-      margin-top: 12px;
-    }
-
-    .subtitle {
-      font-size: 16px;
-      color: #a0a0a0;
-      margin-bottom: 16px;
-    }
-
-    .visits-badge {
-      border: 1px solid #444;
-      padding: 6px 14px;
-      font-size: 15px;
-      color: #ccc;
-      margin-bottom: 20px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(22, 22, 22, 0.7);
-    }
-
-    .visits-count {
-      background: #2b2b2b;
-      padding: 2px 7px;
-      border-radius: 3px;
-      color: #fff;
-      font-weight: 600;
-    }
-
-    .btn {
-      background: rgba(22, 22, 22, 0.75);
-      color: #ffffff;
-      border: 1px solid #555;
-      padding: 13px 20px;
-      font-size: 16px;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    .btn:hover {
-      background: #242424;
-      border-color: #888;
-    }
-
-    .upload-btn {
-      margin-bottom: 18px;
-    }
-
-    .menus-wrapper {
-      width: 100%;
-      max-width: 440px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .menu-label {
-      font-size: 12px;
-      color: #888;
-      margin-bottom: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-    }
-
-    .mode-menu {
-      display: flex;
-      flex-wrap: wrap;
-      width: 100%;
-      border: 1px solid #444;
-      background: rgba(22, 22, 22, 0.75);
-    }
-
-    .mode-tab, .pixel-tab, .snow-opt-tab {
-      flex: 1;
-      background: transparent;
-      color: #9e9e9e;
-      border: none;
-      border-right: 1px solid #444;
-      padding: 9px 6px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-      white-space: nowrap;
-    }
-
-    .mode-tab:last-child, .pixel-tab:last-child, .snow-opt-tab:last-child {
-      border-right: none;
-    }
-
-    .mode-tab:hover, .pixel-tab:hover, .snow-opt-tab:hover {
-      background: #222;
-      color: #fff;
-    }
-
-    .mode-tab.active, .pixel-tab.active, .snow-opt-tab.active {
-      background: #ffffff;
-      color: #161616;
-      font-weight: 700;
-    }
-
-    .text-panel {
-      width: 100%;
-      max-width: 440px;
-      border: 1px solid #333;
-      background: rgba(27, 27, 27, 0.88);
-      padding: 12px;
-      margin-bottom: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .text-inputs {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .meme-input {
-      width: 100%;
-      background: #121212;
-      border: 1px solid #444;
-      color: #fff;
-      padding: 9px 11px;
-      font-size: 14px;
-      outline: none;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .meme-input:focus {
-      border-color: #999;
-    }
-
-    .text-options {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .font-select {
-      flex: 1;
-      min-width: 140px;
-      background: #121212;
-      border: 1px solid #444;
-      color: #fff;
-      padding: 8px;
-      font-size: 13px;
-      outline: none;
-      cursor: pointer;
-    }
-
-    .color-dots {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .color-dot {
-      width: 24px;
-      height: 24px;
-      border: 2px solid #444;
-      cursor: pointer;
-      border-radius: 50%;
-    }
-
-    .color-dot.active {
-      border-color: #ffffff;
-      transform: scale(1.12);
-    }
-
-    .font-size-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      color: #999;
-    }
-
-    .font-size-row input[type="range"] {
-      height: 2px;
-    }
-
-    .font-size-row input[type="range"]::-webkit-slider-thumb {
-      width: 16px;
-      height: 16px;
-    }
-
-    .preview-frame {
-      width: 100%;
-      max-width: 440px;
-      min-height: 240px;
-      border: 1px dashed #3d3d3d;
-      padding: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 22px;
-      background: rgba(20, 20, 20, 0.88);
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .placeholder-text {
-      color: #666;
-      font-size: 16px;
-      text-align: center;
-    }
-
-    .preview-frame.has-image::after {
-      content: "Tap photo for Random Disaster";
-      position: absolute;
-      bottom: 6px;
-      right: 10px;
-      font-size: 11px;
-      color: #999;
-      background: rgba(20, 20, 20, 0.85);
-      padding: 2px 6px;
-    }
-
-    #previewCanvas {
-      max-width: 100%;
-      max-height: 300px;
-      display: none;
-    }
-
-    .slider-container {
-      width: 100%;
-      max-width: 440px;
-      margin-bottom: 16px;
-    }
-
-    input[type="range"] {
-      -webkit-appearance: none;
-      width: 100%;
-      height: 3px;
-      background: #444;
-      outline: none;
-      cursor: pointer;
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #ffffff;
-      cursor: pointer;
-      box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
-    }
-
-    input[type="range"]::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #ffffff;
-      cursor: pointer;
-      border: none;
-    }
-
-    .slider-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 15px;
-      color: #9e9e9e;
-      margin-top: 10px;
-    }
-
-    .status-text {
-      font-size: 18px;
-      color: #e5e5e5;
-      margin: 12px 0 24px;
-      font-weight: 500;
-      text-align: center;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .disaster-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #000;
-      z-index: 100;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .disaster-overlay.active {
-      display: flex;
-    }
-
-    #disasterCanvas {
-      width: 100vw;
-      height: 100vh;
-      object-fit: fill;
-      cursor: crosshair;
-      touch-action: manipulation;
-    }
-
-    .disaster-controls {
-      position: fixed;
-      bottom: 34px;
-      display: flex;
-      gap: 10px;
-      z-index: 101;
-    }
-
-    .disaster-btn {
-      background: rgba(20, 20, 20, 0.88);
-      color: #fff;
-      border: 1px solid #444;
-      padding: 13px 16px;
-      font-size: 16px;
-      line-height: 1.25;
-      text-align: center;
-      cursor: pointer;
-      min-width: 106px;
-    }
-
-    .disaster-btn:hover {
-      background: rgba(45, 45, 45, 0.95);
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #161616; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 16px 40px; user-select: none; -webkit-user-select: none; overflow-x: hidden; }
+    #snowCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; filter: blur(3px); }
+    .app { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .settings-btn { position: fixed; top: 14px; right: 14px; z-index: 20; background: rgba(22,22,22,0.88); color: #fff; border: 1px solid #444; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+    .modal.active { display: flex; }
+    .modal-box { background: #1b1b1b; border: 1px solid #444; width: 100%; max-width: 350px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 8px; font-weight: 700; }
+    .row-inline { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+    .toggle { background: transparent; border: 1px solid #555; color: #fff; padding: 5px 14px; font-weight: 700; cursor: pointer; }
+    .toggle.on { background: #fff; color: #161616; border-color: #fff; }
+    .title { font-size: 56px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; margin: 12px 0 8px; }
+    .subtitle { font-size: 16px; color: #a0a0a0; margin-bottom: 14px; }
+    .visits { border: 1px solid #444; padding: 5px 14px; font-size: 14px; color: #ccc; margin-bottom: 18px; display: inline-flex; gap: 8px; align-items: center; }
+    .visits span:last-child { background: #2b2b2b; padding: 2px 7px; border-radius: 3px; color: #fff; font-weight: 600; }
+    .btn { background: rgba(22,22,22,0.8); color: #fff; border: 1px solid #555; padding: 12px 18px; font-size: 16px; cursor: pointer; }
+    .btn:hover { background: #262626; border-color: #888; }
+    .upload-btn { margin-bottom: 16px; }
+    .wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .lbl { font-size: 11px; color: #888; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .tabs { display: flex; flex-wrap: wrap; width: 100%; border: 1px solid #444; background: rgba(22,22,22,0.8); }
+    .tab { flex: 1; background: transparent; color: #9e9e9e; border: none; border-right: 1px solid #444; padding: 9px 4px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .tab:last-child { border-right: none; }
+    .tab.active { background: #fff; color: #161616; font-weight: 700; }
+    .text-box { width: 100%; max-width: 440px; border: 1px solid #333; background: rgba(27,27,27,0.9); padding: 10px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .inp { width: 100%; background: #121212; border: 1px solid #444; color: #fff; padding: 8px 10px; font-size: 14px; outline: none; user-select: text; -webkit-user-select: text; }
+    .t-opts { display: flex; gap: 8px; align-items: center; }
+    .sel { flex: 1; background: #121212; border: 1px solid #444; color: #fff; padding: 7px; font-size: 13px; }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 22px; height: 22px; border: 2px solid #444; border-radius: 50%; cursor: pointer; }
+    .dot.active { border-color: #fff; transform: scale(1.12); }
+    .sz-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #999; }
+    .frame { width: 100%; max-width: 440px; min-height: 230px; border: 1px dashed #3d3d3d; padding: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; background: rgba(20,20,20,0.9); cursor: pointer; position: relative; }
+    .frame.has::after { content: "Tap for Disaster"; position: absolute; bottom: 5px; right: 8px; font-size: 11px; color: #888; background: rgba(0,0,0,0.7); padding: 2px 5px; }
+    #previewCanvas { max-width: 100%; max-height: 300px; display: none; }
+    .slider-box { width: 100%; max-width: 440px; margin-bottom: 14px; }
+    input[type="range"] { -webkit-appearance: none; width: 100%; height: 3px; background: #444; outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; cursor: pointer; }
+    .s-lbls { display: flex; justify-content: space-between; font-size: 14px; color: #9e9e9e; margin-top: 8px; }
+    .status { font-size: 18px; color: #e5e5e5; margin: 10px 0 22px; font-weight: 500; }
+    .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 100; }
+    .overlay.active { display: block; }
+    #disasterCanvas { width: 100vw; height: 100vh; object-fit: fill; cursor: crosshair; }
+    .d-ctrls { position: fixed; bottom: 30px; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; z-index: 101; }
+    .d-btn { background: rgba(20,20,20,0.88); color: #fff; border: 1px solid #444; padding: 12px 16px; font-size: 15px; cursor: pointer; min-width: 104px; }
   </style>
 </head>
 <body>
 
   <canvas id="snowCanvas"></canvas>
+  <button class="settings-btn" id="openSet">⚙ Настройки</button>
 
-  <button class="settings-open-btn" id="settingsOpenBtn">⚙ Настройки</button>
-
-  <div class="settings-modal" id="settingsModal">
-    <div class="settings-box">
-      <div class="settings-header">
-        <span class="settings-title">Настройки</span>
-        <button class="settings-close" id="settingsCloseBtn">✕</button>
-      </div>
-
-      <div class="setting-row-inline">
-        <span class="setting-label">Снежинки на фоне</span>
-        <button class="toggle-btn on" id="snowToggleBtn">ВКЛ</button>
-      </div>
-
-      <div class="setting-row">
-        <span class="menu-label">Количество снежинок</span>
-        <div class="mode-menu" id="snowDensityMenu">
-          <button class="snow-opt-tab" data-density="low">Мало</button>
-          <button class="snow-opt-tab active" data-density="medium">Средне</button>
-          <button class="snow-opt-tab" data-density="high">Много</button>
+  <div class="modal" id="setModal">
+    <div class="modal-box">
+      <div class="modal-head"><span>Настройки</span><button class="btn" style="padding:3px 9px;font-size:13px" id="closeSet">✕</button></div>
+      <div class="row-inline"><span>Снежинки на фоне</span><button class="toggle on" id="snowToggle">ВКЛ</button></div>
+      <div>
+        <div class="lbl">Количество снежинок</div>
+        <div class="tabs" id="snowDenTabs">
+          <button class="tab" data-v="low">Мало</button>
+          <button class="tab active" data-v="med">Средне</button>
+          <button class="tab" data-v="high">Много</button>
         </div>
       </div>
-
-      <div class="setting-row">
-        <span class="menu-label">Размытие снежинок</span>
-        <div class="mode-menu" id="snowBlurMenu">
-          <button class="snow-opt-tab" data-blur="0">Чёткие</button>
-          <button class="snow-opt-tab active" data-blur="3">Размытые</button>
-          <button class="snow-opt-tab" data-blur="6">Сильное боке</button>
+      <div>
+        <div class="lbl">Размытие снежинок</div>
+        <div class="tabs" id="snowBlurTabs">
+          <button class="tab" data-v="0">Чёткие</button>
+          <button class="tab active" data-v="3">Размытые</button>
+          <button class="tab" data-v="6">Сильное боке</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="app-content">
+  <div class="app">
     <h1 class="title">Potato</h1>
     <div class="subtitle">By TikTok: Vacka0987</div>
+    <div class="visits"><span>Visits</span><span id="visitsNum">8</span></div>
 
-    <div class="visits-badge">
-      <span>Visits</span>
-      <span class="visits-count" id="visitsCount">8</span>
-    </div>
+    <input type="file" id="fileInp" accept="image/*" hidden />
+    <button class="btn upload-btn" id="upBtn">Upload photo</button>
 
-    <input type="file" id="fileInput" accept="image/*" hidden />
-    <button class="btn upload-btn" id="uploadBtn">Upload photo</button>
-
-    <div class="menus-wrapper">
+    <div class="wrap">
       <div>
-        <div class="menu-label">Режим искажения</div>
-        <div class="mode-menu" id="modeMenu">
-          <button class="mode-tab active" data-mode="potato">Обычное</button>
-          <button class="mode-tab" data-mode="pixel">Пикселизация</button>
-          <button class="mode-tab" data-mode="warp_clean">Без пикселей</button>
-          <button class="mode-tab" data-mode="squeeze">Сжатие</button>
-          <button class="mode-tab" data-mode="zhmyh">Жмых</button>
+        <div class="lbl">Режим искажения</div>
+        <div class="tabs" id="modeTabs">
+          <button class="tab active" data-m="potato">Обычное</button>
+          <button class="tab" data-m="pixel">Пиксели</button>
+          <button class="tab" data-m="clean">Без пикселей</button>
+          <button class="tab" data-m="squeeze">Сжатие</button>
+          <button class="tab" data-m="zhmyh">Жмых</button>
         </div>
       </div>
-
       <div>
-        <div class="menu-label">Уровень пикселизации</div>
-        <div class="mode-menu" id="pixelLevelMenu">
-          <button class="pixel-tab" data-level="low">Низкое</button>
-          <button class="pixel-tab active" data-level="medium">Среднее</button>
-          <button class="pixel-tab" data-level="high">Сильное</button>
+        <div class="lbl">Уровень пикселизации</div>
+        <div class="tabs" id="pixTabs">
+          <button class="tab" data-p="low">Низкое</button>
+          <button class="tab active" data-p="med">Среднее</button>
+          <button class="tab" data-p="high">Сильное</button>
         </div>
       </div>
     </div>
 
-    <div class="text-panel">
-      <div class="menu-label">Мемный текст</div>
-      <div class="text-inputs">
-        <input type="text" class="meme-input" id="topTextInput" placeholder="Верхний текст" />
-        <input type="text" class="meme-input" id="bottomTextInput" placeholder="Нижний текст" />
-      </div>
-      <div class="text-options">
-        <select class="font-select" id="fontSelect">
+    <div class="text-box">
+      <div class="lbl">Мемный текст</div>
+      <input type="text" class="inp" id="topTxt" placeholder="Верхний текст" />
+      <input type="text" class="inp" id="botTxt" placeholder="Нижний текст" />
+      <div class="t-opts">
+        <select class="sel" id="fontSel">
           <option value="impact">Impact</option>
           <option value="lobster">Lobster</option>
           <option value="comic">Comic Sans</option>
           <option value="arial">Arial Black</option>
         </select>
-        <div class="color-dots" id="colorDots">
-          <div class="color-dot active" data-color="#ffffff" style="background:#ffffff;"></div>
-          <div class="color-dot" data-color="#ffe600" style="background:#ffe600;"></div>
-          <div class="color-dot" data-color="#ff2a2a" style="background:#ff2a2a;"></div>
-          <div class="color-dot" data-color="#2bff00" style="background:#2bff00;"></div>
-          <div class="color-dot" data-color="#000000" style="background:#000000;"></div>
+        <div class="dots" id="colorDots">
+          <div class="dot active" data-c="#ffffff" style="background:#fff"></div>
+          <div class="dot" data-c="#ffe600" style="background:#ffe600"></div>
+          <div class="dot" data-c="#ff2a2a" style="background:#ff2a2a"></div>
+          <div class="dot" data-c="#2bff00" style="background:#2bff00"></div>
+          <div class="dot" data-c="#000000" style="background:#000"></div>
         </div>
       </div>
-      <div class="font-size-row">
-        <span>Размер букв:</span>
-        <input type="range" id="fontSizeSlider" min="5" max="20" value="11" />
-      </div>
+      <div class="sz-row"><span>Размер:</span><input type="range" id="szSlider" min="5" max="20" value="11" /></div>
     </div>
 
-    <div class="preview-frame" id="previewFrame">
-      <span class="placeholder-text" id="placeholderText">No photo uploaded</span>
+    <div class="frame" id="frame">
+      <span id="phText" style="color:#666">No photo uploaded</span>
       <canvas id="previewCanvas"></canvas>
     </div>
 
-    <div class="slider-container">
-      <input type="range" id="potatoSlider" min="0" max="100" value="0" />
-      <div class="slider-labels">
-        <span>Normal</span>
-        <span id="rightSliderLabel">Potato</span>
-      </div>
+    <div class="slider-box">
+      <input type="range" id="slider" min="0" max="100" value="0" />
+      <div class="s-lbls"><span>Normal</span><span id="rLbl">Potato</span></div>
     </div>
 
-    <div class="status-text" id="statusText">0% destroyed</div>
+    <div class="status" id="statusTxt">0% destroyed</div>
 
-    <div class="actions">
+    <div class="acts">
       <button class="btn" id="saveBtn">Save photo</button>
-      <button class="btn" id="randomWarpBtn">Random</button>
-      <button class="btn" id="disasterOpenBtn">Disaster</button>
-      <button class="btn" id="resetBtn">Reset</button>
+      <button class="btn" id="randBtn">Random</button>
+      <button class="btn" id="disBtn">Disaster</button>
+      <button class="btn" id="rstBtn">Reset</button>
     </div>
   </div>
 
-  <div class="disaster-overlay" id="disasterOverlay">
+  <div class="overlay" id="overlay">
     <canvas id="disasterCanvas"></canvas>
-    <div class="disaster-controls">
-      <button class="disaster-btn" id="undoDisasterBtn">Undo<br>disaster</button>
-      <button class="disaster-btn" id="newRandomDisasterBtn">New<br>random</button>
-      <button class="disaster-btn" id="savePotatoBtn">Save<br>potato</button>
+    <div class="d-ctrls">
+      <button class="d-btn" id="undoBtn">Undo<br>disaster</button>
+      <button class="d-btn" id="newRandBtn">New<br>random</button>
+      <button class="d-btn" id="saveDisBtn">Save<br>potato</button>
     </div>
   </div>
 
   <script>
-    // ================= НАСТРОЙКИ И СНЕЖИНКИ =================
-    const snowCanvas = document.getElementById("snowCanvas");
-    const sCtx = snowCanvas.getContext("2d");
-    const settingsOpenBtn = document.getElementById("settingsOpenBtn");
-    const settingsModal = document.getElementById("settingsModal");
-    const settingsCloseBtn = document.getElementById("settingsCloseBtn");
-    const snowToggleBtn = document.getElementById("snowToggleBtn");
-    const snowDensityTabs = document.querySelectorAll("#snowDensityMenu .snow-opt-tab");
-    const snowBlurTabs = document.querySelectorAll("#snowBlurMenu .snow-opt-tab");
+    // === СНЕЖИНКИ И НАСТРОЙКИ ===
+    const snowC = document.getElementById("snowCanvas"), sCtx = snowC.getContext("2d");
+    const setModal = document.getElementById("setModal"), snowToggle = document.getElementById("snowToggle");
+    let snowOn = localStorage.getItem("p_snow") !== "0";
+    let snowDen = localStorage.getItem("p_den") || "med";
+    let snowBlur = localStorage.getItem("p_blur") || "3";
+    let flakes = [], snowReq = null;
 
-    let snowEnabled = localStorage.getItem("potato_snow_enabled") !== "false";
-    let snowDensity = localStorage.getItem("potato_snow_density") || "medium";
-    let snowBlur = localStorage.getItem("potato_snow_blur") || "3";
-    let snowflakes = [];
-    let snowAnimId = null;
-
-    function resizeSnowCanvas() {
-      snowCanvas.width = window.innerWidth;
-      snowCanvas.height = window.innerHeight;
+    function initSnow() {
+      snowC.width = innerWidth; snowC.height = innerHeight;
+      const n = { low: 35, med: 75, high: 140 }[snowDen] || 75;
+      flakes = Array.from({ length: n }, () => ({
+        x: Math.random() * snowC.width, y: Math.random() * snowC.height,
+        r: 2.5 + Math.random() * 6.5, vy: 0.4 + Math.random() * 1.1,
+        vx: (Math.random() - 0.5) * 0.45, a: 0.2 + Math.random() * 0.45, p: Math.random() * 6.28
+      }));
     }
 
-    function createSnowflakes() {
-      const count = { low: 35, medium: 75, high: 140 }[snowDensity] || 75;
-      snowflakes = [];
-      for (let i = 0; i < count; i++) {
-        snowflakes.push({
-          x: Math.random() * snowCanvas.width,
-          y: Math.random() * snowCanvas.height,
-          r: 2.5 + Math.random() * 6.5,
-          speedY: 0.4 + Math.random() * 1.1,
-          speedX: (Math.random() - 0.5) * 0.45,
-          alpha: 0.18 + Math.random() * 0.45,
-          phase: Math.random() * Math.PI * 2
-        });
+    function drawSnow() {
+      if (!snowOn) { sCtx.clearRect(0, 0, snowC.width, snowC.height); return; }
+      sCtx.clearRect(0, 0, snowC.width, snowC.height);
+      for (const f of flakes) {
+        f.y += f.vy; f.x += f.vx + Math.sin(f.p) * 0.25; f.p += 0.015;
+        if (f.y > snowC.height + 10) { f.y = -10; f.x = Math.random() * snowC.width; }
+        const g = sCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+        g.addColorStop(0, `rgba(255,255,255,${f.a})`); g.addColorStop(1, "rgba(255,255,255,0)");
+        sCtx.fillStyle = g; sCtx.beginPath(); sCtx.arc(f.x, f.y, f.r, 0, 6.28); sCtx.fill();
       }
+      snowReq = requestAnimationFrame(drawSnow);
     }
 
-    function animateSnow() {
-      if (!snowEnabled) {
-        sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-        return;
-      }
-      sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-      for (let i = 0; i < snowflakes.length; i++) {
-        const f = snowflakes[i];
-        f.y += f.speedY;
-        f.x += f.speedX + Math.sin(f.phase) * 0.25;
-        f.phase += 0.015;
-        if (f.y > snowCanvas.height + 12) { f.y = -12; f.x = Math.random() * snowCanvas.width; }
-        if (f.x > snowCanvas.width + 12) f.x = -12;
-        if (f.x < -12) f.x = snowCanvas.width + 12;
-
-        const grad = sCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
-        grad.addColorStop(0, `rgba(255, 255, 255, ${f.alpha})`);
-        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-        sCtx.fillStyle = grad;
-        sCtx.beginPath();
-        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        sCtx.fill();
-      }
-      snowAnimId = requestAnimationFrame(animateSnow);
+    function updateSnowUI() {
+      snowToggle.textContent = snowOn ? "ВКЛ" : "ВЫКЛ";
+      snowToggle.classList.toggle("on", snowOn);
+      document.querySelectorAll("#snowDenTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.v === snowDen));
+      document.querySelectorAll("#snowBlurTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.v === snowBlur));
+      snowC.style.filter = `blur(${snowBlur}px)`;
+      if (snowReq) cancelAnimationFrame(snowReq);
+      if (snowOn) { initSnow(); drawSnow(); } else sCtx.clearRect(0, 0, snowC.width, snowC.height);
     }
 
-    function applySnowSettingsUI() {
-      snowToggleBtn.textContent = snowEnabled ? "ВКЛ" : "ВЫКЛ";
-      snowToggleBtn.classList.toggle("on", snowEnabled);
-      snowDensityTabs.forEach((t) => t.classList.toggle("active", t.dataset.density === snowDensity));
-      snowBlurTabs.forEach((t) => t.classList.toggle("active", t.dataset.blur === snowBlur));
-      snowCanvas.style.filter = `blur(${snowBlur}px)`;
-      snowCanvas.style.opacity = snowEnabled ? "1" : "0";
-      if (snowAnimId) cancelAnimationFrame(snowAnimId);
-      if (snowEnabled) { createSnowflakes(); animateSnow(); }
-      else { sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height); }
-    }
+    addEventListener("resize", () => { if (snowOn) initSnow(); });
+    document.getElementById("openSet").onclick = () => setModal.classList.add("active");
+    document.getElementById("closeSet").onclick = () => setModal.classList.remove("active");
+    setModal.onclick = e => { if (e.target === setModal) setModal.classList.remove("active"); };
+    snowToggle.onclick = () => { snowOn = !snowOn; localStorage.setItem("p_snow", snowOn ? "1" : "0"); updateSnowUI(); };
+    document.querySelectorAll("#snowDenTabs .tab").forEach(b => b.onclick = () => { snowDen = b.dataset.v; localStorage.setItem("p_den", snowDen); updateSnowUI(); });
+    document.querySelectorAll("#snowBlurTabs .tab").forEach(b => b.onclick = () => { snowBlur = b.dataset.v; localStorage.setItem("p_blur", snowBlur); updateSnowUI(); });
+    updateSnowUI();
 
-    window.addEventListener("resize", () => { resizeSnowCanvas(); if (snowEnabled) createSnowflakes(); });
-    settingsOpenBtn.addEventListener("click", () => settingsModal.classList.add("active"));
-    settingsCloseBtn.addEventListener("click", () => settingsModal.classList.remove("active"));
-    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.remove("active"); });
-    snowToggleBtn.addEventListener("click", () => { snowEnabled = !snowEnabled; localStorage.setItem("potato_snow_enabled", snowEnabled); applySnowSettingsUI(); });
-    snowDensityTabs.forEach((tab) => tab.addEventListener("click", () => { snowDensity = tab.dataset.density; localStorage.setItem("potato_snow_density", snowDensity); applySnowSettingsUI(); }));
-    snowBlurTabs.forEach((tab) => tab.addEventListener("click", () => { snowBlur = tab.dataset.blur; localStorage.setItem("potato_snow_blur", snowBlur); applySnowSettingsUI(); }));
-
-    resizeSnowCanvas();
-    applySnowSettingsUI();
-
-    // ================= ИСКАЖЕНИЕ ФОТО, ТЕКСТ И ЖМЫХ =================
-    const fileInput = document.getElementById("fileInput");
-    const uploadBtn = document.getElementById("uploadBtn");
-    const modeTabs = document.querySelectorAll(".mode-tab");
-    const pixelTabs = document.querySelectorAll(".pixel-tab");
-
-    const topTextInput = document.getElementById("topTextInput");
-    const bottomTextInput = document.getElementById("bottomTextInput");
-    const fontSelect = document.getElementById("fontSelect");
-    const colorDots = document.querySelectorAll(".color-dot");
-    const fontSizeSlider = document.getElementById("fontSizeSlider");
-
-    const previewFrame = document.getElementById("previewFrame");
-    const placeholderText = document.getElementById("placeholderText");
-    const previewCanvas = document.getElementById("previewCanvas");
-    const ctx = previewCanvas.getContext("2d");
-
-    const disasterOverlay = document.getElementById("disasterOverlay");
-    const disasterCanvas = document.getElementById("disasterCanvas");
-    const dCtx = disasterCanvas.getContext("2d");
-
-    const slider = document.getElementById("potatoSlider");
-    const rightSliderLabel = document.getElementById("rightSliderLabel");
-    const statusText = document.getElementById("statusText");
-    const saveBtn = document.getElementById("saveBtn");
-    const randomWarpBtn = document.getElementById("randomWarpBtn");
-    const disasterOpenBtn = document.getElementById("disasterOpenBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const undoDisasterBtn = document.getElementById("undoDisasterBtn");
-    const newRandomDisasterBtn = document.getElementById("newRandomDisasterBtn");
-    const savePotatoBtn = document.getElementById("savePotatoBtn");
-    const visitsCount = document.getElementById("visitsCount");
-
+    // === ОСНОВНОЙ РЕДАКТОР ===
+    const pCanvas = document.getElementById("previewCanvas"), pCtx = pCanvas.getContext("2d");
+    const dCanvas = document.getElementById("disasterCanvas"), dCtx = dCanvas.getContext("2d");
+    const slider = document.getElementById("slider"), statusTxt = document.getElementById("statusTxt"), rLbl = document.getElementById("rLbl");
     let visits = parseInt(localStorage.getItem("potato_visits") || "8", 10);
-    visitsCount.textContent = visits;
+    document.getElementById("visitsNum").textContent = visits;
     localStorage.setItem("potato_visits", visits + 1);
 
-    let sourceImg = null;
-    let isDisasterMode = false;
-    let currentMode = "potato"; // "potato" | "pixel" | "warp_clean" | "squeeze" | "zhmyh"
-    let pixelLevel = "medium";
-    let textColor = "#ffffff";
+    let srcImg = null, isDis = false, mode = "potato", pixLvl = "med", txtColor = "#ffffff", cfg = null;
+    const rnd = (a, b) => a + Math.random() * (b - a);
 
-    function randRange(min, max) {
-      return min + Math.random() * (max - min);
-    }
-
-    let warpConfig = null;
-
-    function generateRandomWarp() {
-      const count = Math.floor(randRange(3, 6));
-      const bulges = [];
-
-      for (let i = 0; i < count; i++) {
-        const isBulge = Math.random() > 0.3;
-        bulges.push({
-          nx: randRange(0.18, 0.82),
-          ny: randRange(0.22, 0.78),
-          r: randRange(0.30, 0.48),
-          power: isBulge ? randRange(0.75, 1.30) : -randRange(0.45, 0.90)
-        });
-      }
-
-      // Случайные узлы для эффекта "Жмых" (Content-Aware Scale)
-      const zhmyhWaves = [];
-      for (let i = 0; i < 4; i++) {
-        zhmyhWaves.push({
-          freqX: randRange(1.5, 4.2),
-          freqY: randRange(1.5, 4.2),
-          phaseX: randRange(0, Math.PI * 2),
-          phaseY: randRange(0, Math.PI * 2),
-          amp: randRange(0.035, 0.075)
-        });
-      }
-
-      warpConfig = {
-        bulges,
-        zhmyhWaves,
-        triDir: Math.random() > 0.35 ? 1 : -1,
-        wedgeStrength: randRange(0.45, 0.82),
-        pivotY: randRange(0.20, 0.45),
-        peakX: randRange(0.32, 0.68),
-        centerDropPower: randRange(0.12, 0.24),
-        tiltSlope: randRange(-0.18, 0.18),
-        squeezeXFactor: randRange(0.38, 0.52),
-        stretchYFactor: randRange(1.28, 1.52),
-        pinchCenterX: randRange(0.42, 0.58),
-        pinchCenterY: randRange(0.42, 0.58)
+    function genCfg() {
+      const bulges = Array.from({ length: Math.floor(rnd(4, 7)) }, () => ({
+        nx: rnd(0.18, 0.82), ny: rnd(0.22, 0.78), r: rnd(0.28, 0.48),
+        p: (Math.random() > 0.35 ? 1 : -1) * rnd(0.65, 1.3)
+      }));
+      // Параметры эффекта Жмых из CapCut (Content-Aware Scale: сетка неравномерного смятия и стягивания)
+      const zhmyhNodes = Array.from({ length: 6 }, () => ({
+        nx: rnd(0.15, 0.85), ny: rnd(0.15, 0.85),
+        rx: rnd(0.25, 0.55), ry: rnd(0.25, 0.55),
+        pullX: rnd(-0.45, 0.45), pullY: rnd(-0.45, 0.45)
+      }));
+      cfg = {
+        bulges, zhmyhNodes,
+        triDir: Math.random() > 0.35 ? 1 : -1, wedge: rnd(0.45, 0.82),
+        pivY: rnd(0.2, 0.45), peakX: rnd(0.32, 0.68), drop: rnd(0.12, 0.24),
+        tilt: rnd(-0.18, 0.18), sqX: rnd(0.38, 0.52), stY: rnd(1.28, 1.52),
+        pinchX: rnd(0.4, 0.6), pinchY: rnd(0.4, 0.6)
       };
     }
+    genCfg();
 
-    generateRandomWarp();
+    function composeImg() {
+      const c = document.createElement("canvas");
+      c.width = srcImg.width; c.height = srcImg.height;
+      const x = c.getContext("2d");
+      x.drawImage(srcImg, 0, 0);
+      const t1 = document.getElementById("topTxt").value.trim();
+      const t2 = document.getElementById("botTxt").value.trim();
+      if (!t1 && !t2) return c;
 
-    function buildComposedSource() {
-      const comp = document.createElement("canvas");
-      comp.width = sourceImg.width;
-      comp.height = sourceImg.height;
-      const cCtx = comp.getContext("2d");
+      const f = document.getElementById("fontSel").value;
+      const up = f === "impact" || f === "arial";
+      const fonts = { impact: 'Impact,"Oswald",sans-serif', lobster: '"Lobster",cursive', comic: '"Comic Sans MS","Comic Neue",cursive', arial: '"Arial Black",sans-serif' };
+      const fs = Math.max(16, Math.round(Math.min(c.width, c.height) * (sliderValue("szSlider") / 100)));
+      x.font = `900 ${fs}px ${fonts[f]}`;
+      x.textAlign = "center"; x.fillStyle = txtColor;
+      x.strokeStyle = txtColor === "#000000" ? "#fff" : "#000";
+      x.lineWidth = Math.max(3, Math.round(fs * 0.14)); x.lineJoin = "round";
+      const maxW = c.width * 0.84, padY = Math.round(c.height * 0.08);
 
-      cCtx.drawImage(sourceImg, 0, 0, comp.width, comp.height);
-
-      const topRaw = topTextInput.value.trim();
-      const bottomRaw = bottomTextInput.value.trim();
-      if (!topRaw && !bottomRaw) return comp;
-
-      const fontMode = fontSelect.value;
-      const isUppercase = (fontMode === "impact" || fontMode === "arial");
-      const topText = isUppercase ? topRaw.toUpperCase() : topRaw;
-      const bottomText = isUppercase ? bottomRaw.toUpperCase() : bottomRaw;
-
-      const fontFamilies = {
-        impact: 'Impact, "Oswald", "Arial Black", sans-serif',
-        lobster: '"Lobster", cursive, sans-serif',
-        comic: '"Comic Sans MS", "Comic Neue", cursive, sans-serif',
-        arial: '"Arial Black", Gadget, sans-serif'
-      };
-
-      const sizePct = parseInt(fontSizeSlider.value, 10) / 100;
-      const fontSize = Math.max(16, Math.round(Math.min(comp.width, comp.height) * sizePct));
-
-      cCtx.font = `900 ${fontSize}px ${fontFamilies[fontMode]}`;
-      cCtx.textAlign = "center";
-      cCtx.fillStyle = textColor;
-      cCtx.strokeStyle = textColor === "#000000" ? "#ffffff" : "#000000";
-      cCtx.lineWidth = Math.max(3, Math.round(fontSize * 0.14));
-      cCtx.lineJoin = "round";
-
-      const maxTextWidth = comp.width * 0.84;
-
-      function wrapLines(text) {
-        const words = text.split(/\s+/);
-        const lines = [];
-        let line = "";
-        for (let i = 0; i < words.length; i++) {
-          const testLine = line ? line + " " + words[i] : words[i];
-          if (cCtx.measureText(testLine).width > maxTextWidth && line) {
-            lines.push(line);
-            line = words[i];
-          } else {
-            line = testLine;
-          }
+      const wrap = str => {
+        const lines = []; let cur = "";
+        for (const w of str.split(/\s+/)) {
+          const test = cur ? cur + " " + w : w;
+          if (x.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test;
         }
-        if (line) lines.push(line);
+        if (cur) lines.push(cur);
         return lines;
-      }
+      };
 
-      const safeMarginY = Math.round(comp.height * 0.08);
-
-      if (topText) {
-        cCtx.textBaseline = "top";
-        const lines = wrapLines(topText);
-        lines.forEach((ln, idx) => {
-          const y = safeMarginY + idx * Math.round(fontSize * 1.12);
-          cCtx.strokeText(ln, comp.width / 2, y);
-          cCtx.fillText(ln, comp.width / 2, y);
+      if (t1) {
+        x.textBaseline = "top";
+        wrap(up ? t1.toUpperCase() : t1).forEach((l, i) => {
+          const y = padY + i * Math.round(fs * 1.12);
+          x.strokeText(l, c.width / 2, y); x.fillText(l, c.width / 2, y);
         });
       }
-
-      if (bottomText) {
-        cCtx.textBaseline = "bottom";
-        const lines = wrapLines(bottomText);
-        lines.forEach((ln, idx) => {
-          const offsetFromBottom = (lines.length - 1 - idx) * Math.round(fontSize * 1.12);
-          const y = comp.height - safeMarginY - offsetFromBottom;
-          cCtx.strokeText(ln, comp.width / 2, y);
-          cCtx.fillText(ln, comp.width / 2, y);
+      if (t2) {
+        x.textBaseline = "bottom";
+        const ls = wrap(up ? t2.toUpperCase() : t2);
+        ls.forEach((l, i) => {
+          const y = c.height - padY - (ls.length - 1 - i) * Math.round(fs * 1.12);
+          x.strokeText(l, c.width / 2, y); x.fillText(l, c.width / 2, y);
         });
       }
-
-      return comp;
+      return c;
     }
 
-    function computeBulgeOffset(x, y, bx, by, radius, power) {
-      const dx = x - bx;
-      const dy = y - by;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist >= radius || dist === 0) return { dx: 0, dy: 0 };
+    function sliderValue(id) { return parseInt(document.getElementById(id).value, 10); }
 
-      const norm = dist / radius;
-      const factor = Math.pow(1 - norm, 1.28) * power;
-      return { dx: -dx * factor, dy: -dy * factor };
-    }
-
-    // ЭФФЕКТ "ЖМЫХ" (Content-Aware Scale: неравномерное смятие и стягивание областей фото, края остаются на месте)
-    function warpZhmyh(srcData, w, h, strength, extreme) {
-      const dstData = new ImageData(w, h);
-      const src = srcData.data;
-      const dst = dstData.data;
-
-      const s = extreme ? 1.35 : (strength * 1.15);
-      const waves = warpConfig.zhmyhWaves;
-      const minDim = Math.min(w, h);
-
-      // Локальные зоны жмыха (глаза/нос втягиваются, щёки и лоб сминаются)
-      const activeBulges = warpConfig.bulges.map((b, idx) => ({
-        bx: w * b.nx,
-        by: h * b.ny,
-        r: minDim * b.r * 0.95,
-        p: (idx % 2 === 0 ? -0.85 : 0.75) * s
-      }));
+    function warpPixels(srcData, w, h, s, ext) {
+      const dstData = new ImageData(w, h), src = srcData.data, dst = dstData.data;
+      const minD = Math.min(w, h);
 
       for (let y = 0; y < h; y++) {
-        const ny = y / h;
-        // Огибающая 0 на краях -> 1 в центре, чтобы рамки картинки не уезжали за экран
-        const envY = Math.sin(ny * Math.PI);
-
+        const ny = y / h, envY = Math.sin(ny * Math.PI);
         for (let x = 0; x < w; x++) {
-          const nx = x / w;
-          const envX = Math.sin(nx * Math.PI);
-          const envelope = envX * envY;
-
-          let sx = x;
-          let sy = y;
-
-          if (s > 0.005) {
-            // 1. Многослойное неравномерное сжатие полос (имитация Content-Aware Scale)
-            let shiftX = 0;
-            let shiftY = 0;
-
-            for (let i = 0; i < waves.length; i++) {
-              const wv = waves[i];
-              shiftX += Math.sin(nx * Math.PI * wv.freqX + wv.phaseX) *
-                        Math.cos(ny * Math.PI * wv.freqY + wv.phaseY) * wv.amp;
-              shiftY += Math.cos(nx * Math.PI * wv.freqY + wv.phaseY) *
-                        Math.sin(ny * Math.PI * wv.freqX + wv.phaseX) * wv.amp;
-            }
-
-            // 2. Стягивание центральных деталей друг к другу
-            const pinchX = (nx - 0.5) * 0.34 * envelope;
-            const pinchY = (ny - 0.5) * 0.28 * envelope;
-
-            sx += (shiftX * envelope + pinchX) * w * s;
-            sy += (shiftY * envelope + pinchY) * h * s;
-
-            // 3. Локальные деформации черт лица
-            for (let i = 0; i < activeBulges.length; i++) {
-              const b = activeBulges[i];
-              const off = computeBulgeOffset(x, y, b.bx, b.by, b.r, b.p);
-              sx += off.dx * 0.75;
-              sy += off.dy * 0.75;
-            }
-          }
-
-          const ix = Math.max(0, Math.min(w - 1, Math.round(sx)));
-          const iy = Math.max(0, Math.min(h - 1, Math.round(sy)));
-
-          const dstIdx = (y * w + x) * 4;
-          const srcIdx = (iy * w + ix) * 4;
-
-          dst[dstIdx] = src[srcIdx];
-          dst[dstIdx + 1] = src[srcIdx + 1];
-          dst[dstIdx + 2] = src[srcIdx + 2];
-          dst[dstIdx + 3] = 255;
-        }
-      }
-
-      return dstData;
-    }
-
-    // Эффект "Сжатие"
-    function warpSqueezeAll(srcData, w, h, strength, extreme) {
-      const dstData = new ImageData(w, h);
-      const src = srcData.data;
-      const dst = dstData.data;
-
-      const s = extreme ? 1.0 : strength;
-      const cx = w * warpConfig.pinchCenterX;
-      const cy = h * warpConfig.pinchCenterY;
-      const maxR = Math.sqrt(w * w + h * h) * 0.55;
-
-      const pinchPower = extreme ? 0.88 : (s * 0.72);
-      const edgeCollapse = extreme ? 0.42 : (s * 0.28);
-
-      for (let y = 0; y < h; y++) {
-        const ny = y / h;
-        for (let x = 0; x < w; x++) {
-          const nx = x / w;
-
-          let sx = x;
-          let sy = y;
-
-          if (s > 0.005) {
-            const dx = x - cx;
-            const dy = y - cy;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-
-            if (dist > 0) {
-              const norm = Math.min(1, dist / maxR);
-              const factor = 1 + pinchPower * Math.pow(1 - norm * 0.55, 1.6) * 2.4;
-              sx = cx + dx * factor;
-              sy = cy + dy * factor;
-            }
-
-            const centerOffsetX = nx - 0.5;
-            const centerOffsetY = ny - 0.5;
-            sx += centerOffsetX * w * edgeCollapse * Math.sin(ny * Math.PI);
-            sy += centerOffsetY * h * edgeCollapse * Math.sin(nx * Math.PI);
-          }
-
-          const ix = Math.max(0, Math.min(w - 1, Math.round(sx)));
-          const iy = Math.max(0, Math.min(h - 1, Math.round(sy)));
-
-          const dstIdx = (y * w + x) * 4;
-          const srcIdx = (iy * w + ix) * 4;
-
-          dst[dstIdx] = src[srcIdx];
-          dst[dstIdx + 1] = src[srcIdx + 1];
-          dst[dstIdx + 2] = src[srcIdx + 2];
-          dst[dstIdx + 3] = 255;
-        }
-      }
-
-      return dstData;
-    }
-
-    // Треугольное искажение ("Обычное" и "Без пикселей")
-    function warpTriangularRandom(srcData, w, h, strength, extreme) {
-      const dstData = new ImageData(w, h);
-      const src = srcData.data;
-      const dst = dstData.data;
-
-      const cfg = warpConfig;
-      const s = extreme ? 1.32 : (strength * 1.08);
-      const minDim = Math.min(w, h);
-
-      const activeBulges = cfg.bulges.map((b) => ({
-        bx: w * b.nx,
-        by: h * b.ny,
-        r: minDim * b.r * (extreme ? 1.12 : 1.0),
-        p: b.power * s
-      }));
-
-      for (let y = 0; y < h; y++) {
-        const ny = y / h;
-
-        for (let x = 0; x < w; x++) {
-          const nx = x / w;
-
-          let sx = x;
-          let sy = y;
+          const nx = x / w, envX = Math.sin(nx * Math.PI), env = envX * envY;
+          let sx = x, sy = y;
 
           if (s > 0.01) {
-            for (let i = 0; i < activeBulges.length; i++) {
-              const b = activeBulges[i];
-              const off = computeBulgeOffset(x, y, b.bx, b.by, b.r, b.p);
-              sx += off.dx;
-              sy += off.dy;
+            if (mode === "squeeze") {
+              // Сжатие всего внутрь
+              const cx = w * cfg.pinchX, cy = h * cfg.pinchY;
+              const dx = x - cx, dy = y - cy, dist = Math.hypot(dx, dy);
+              const maxR = Math.hypot(w, h) * 0.55;
+              if (dist > 0) {
+                const f = 1 + (ext ? 0.95 : s * 0.75) * Math.pow(1 - Math.min(1, dist / maxR) * 0.5, 1.5) * 2.5;
+                sx = cx + dx * f; sy = cy + dy * f;
+              }
+            } else if (mode === "zhmyh") {
+              // Эффект "Жмых" из CapCut (Content-Aware Scale: жёсткое неравномерное смятие и перекос черт)
+              const zStr = ext ? 1.45 : s * 1.25;
+              for (const nd of cfg.zhmyhNodes) {
+                const dx = nx - nd.nx, dy = ny - nd.ny;
+                const d = Math.sqrt((dx * dx) / (nd.rx * nd.rx) + (dy * dy) / (nd.ry * nd.ry));
+                if (d < 1) {
+                  const inf = Math.pow(1 - d, 1.6) * zStr * env;
+                  sx += nd.pullX * w * inf;
+                  sy += nd.pullY * h * inf;
+                }
+              }
+              // Дополнительное "всасывание" центра как в CapCut
+              sx += (nx - 0.5) * w * 0.42 * env * zStr;
+              sy += (ny - 0.5) * h * 0.35 * env * zStr;
+            } else {
+              // Треугольное искажение ("Обычное" и "Без пикселей")
+              const str = ext ? 1.32 : s * 1.08;
+              for (const b of cfg.bulges) {
+                const bx = w * b.nx, by = h * b.ny, r = minD * b.r * (ext ? 1.12 : 1);
+                const dx = x - bx, dy = y - by, dist = Math.hypot(dx, dy);
+                if (dist < r && dist > 0) {
+                  const f = Math.pow(1 - dist / r, 1.28) * b.p * str;
+                  sx -= dx * f; sy -= dy * f;
+                }
+              }
+              sx += (nx - cfg.peakX) * w * ((ny - cfg.pivY) * cfg.triDir) * (ext ? cfg.wedge : cfg.wedge * 0.65) * str;
+              const drop = (1 - Math.min(1, Math.abs(nx - cfg.peakX) * 2)) * (cfg.triDir > 0 ? envY : -envY);
+              sy -= drop * h * (ext ? cfg.drop : cfg.drop * 0.6) * str;
+              sy += (nx - 0.5) * h * cfg.tilt * envY * (ext ? 1.2 : 0.7) * str;
             }
-
-            const centerX = nx - cfg.peakX;
-            const triangleProfile = (ny - cfg.pivotY) * cfg.triDir;
-            const wedge = extreme ? cfg.wedgeStrength : (cfg.wedgeStrength * 0.65);
-            sx += centerX * w * triangleProfile * wedge * s;
-
-            const distFromPeak = Math.min(1, Math.abs(nx - cfg.peakX) * 2);
-            const dropProfile = cfg.triDir > 0 ? Math.sin(ny * Math.PI) : -Math.sin(ny * Math.PI);
-            const centerDrop = (1 - distFromPeak) * dropProfile;
-            sy -= centerDrop * h * (extreme ? cfg.centerDropPower : cfg.centerDropPower * 0.6) * s;
-
-            const edgeGuard = Math.sin(ny * Math.PI);
-            sy += (nx - 0.5) * h * cfg.tiltSlope * edgeGuard * (extreme ? 1.2 : 0.7) * s;
           }
 
           const ix = Math.max(0, Math.min(w - 1, Math.round(sx)));
           const iy = Math.max(0, Math.min(h - 1, Math.round(sy)));
-
-          const dstIdx = (y * w + x) * 4;
-          const srcIdx = (iy * w + ix) * 4;
-
-          dst[dstIdx] = src[srcIdx];
-          dst[dstIdx + 1] = src[srcIdx + 1];
-          dst[dstIdx + 2] = src[srcIdx + 2];
-          dst[dstIdx + 3] = 255;
+          const di = (y * w + x) * 4, si = (iy * w + ix) * 4;
+          dst[di] = src[si]; dst[di + 1] = src[si + 1]; dst[di + 2] = src[si + 2]; dst[di + 3] = 255;
         }
       }
-
       return dstData;
     }
 
-    function applyPixelBlockPass(canvas, context, targetW, targetH, factor) {
+    function pixelatePass(c, ctx2, w, h, factor) {
       if (factor >= 0.99) return;
-      const smallW = Math.max(8, Math.round(targetW * factor));
-      const smallH = Math.max(8, Math.round(targetH * factor));
-
-      const temp = document.createElement("canvas");
-      temp.width = smallW;
-      temp.height = smallH;
-      const tCtx = temp.getContext("2d");
-      tCtx.imageSmoothingEnabled = false;
-      tCtx.drawImage(canvas, 0, 0, smallW, smallH);
-
-      context.imageSmoothingEnabled = false;
-      context.clearRect(0, 0, targetW, targetH);
-      context.drawImage(temp, 0, 0, targetW, targetH);
+      const sw = Math.max(8, Math.round(w * factor)), sh = Math.max(8, Math.round(h * factor));
+      const tmp = document.createElement("canvas"); tmp.width = sw; tmp.height = sh;
+      const tx = tmp.getContext("2d"); tx.imageSmoothingEnabled = false;
+      tx.drawImage(c, 0, 0, sw, sh);
+      ctx2.imageSmoothingEnabled = false; ctx2.clearRect(0, 0, w, h);
+      ctx2.drawImage(tmp, 0, 0, w, h);
     }
 
-    function applyEffect(targetCanvas, targetCtx, intensity, isFullDisaster = false) {
-      if (!sourceImg) return;
+    function renderTo(targetC, targetCtx, val, ext) {
+      if (!srcImg) return;
+      const comp = composeImg();
+      const t = ext ? 1 : val / 100;
 
-      const composed = buildComposedSource();
-      const t = isFullDisaster ? 1.0 : (intensity / 100);
-      const cfg = warpConfig;
-
-      // РЕЖИМ 2: Пикселизация
-      if (currentMode === "pixel") {
-        const finalW = composed.width;
-        const finalH = composed.height;
-        targetCanvas.width = finalW;
-        targetCanvas.height = finalH;
-
-        targetCtx.imageSmoothingEnabled = true;
-        targetCtx.clearRect(0, 0, finalW, finalH);
-        targetCtx.drawImage(composed, 0, 0, finalW, finalH);
-
-        if (t <= 0.01) return;
-
-        const minScaleMap = {
-          low: isFullDisaster ? 0.14 : 0.18,
-          medium: isFullDisaster ? 0.05 : 0.075,
-          high: isFullDisaster ? 0.018 : 0.026
-        };
-        const minScale = minScaleMap[pixelLevel];
-        const pixelScale = Math.max(minScale, 1 - Math.pow(t, 0.75) * (1 - minScale));
-        applyPixelBlockPass(targetCanvas, targetCtx, finalW, finalH, pixelScale);
-        return;
-      }
-
-      // РЕЖИМ 5: "Жмых" (Content-Aware Scale)
-      if (currentMode === "zhmyh") {
-        const finalW = composed.width;
-        const finalH = composed.height;
-        const maxSide = Math.max(finalW, finalH);
-        const scale = maxSide > 650 ? (650 / maxSide) : 1.0;
-
-        const workW = Math.max(32, Math.round(finalW * scale));
-        const workH = Math.max(32, Math.round(finalH * scale));
-
-        const workCanvas = document.createElement("canvas");
-        workCanvas.width = workW;
-        workCanvas.height = workH;
-        const wCtx = workCanvas.getContext("2d");
-        wCtx.drawImage(composed, 0, 0, workW, workH);
-
-        if (t > 0.01 || isFullDisaster) {
-          const rawData = wCtx.getImageData(0, 0, workW, workH);
-          const zhmyhed = warpZhmyh(rawData, workW, workH, t, isFullDisaster);
-          wCtx.putImageData(zhmyhed, 0, 0);
-        }
-
-        targetCanvas.width = finalW;
-        targetCanvas.height = finalH;
-        targetCtx.imageSmoothingEnabled = true;
-        targetCtx.imageSmoothingQuality = "high";
-        targetCtx.clearRect(0, 0, finalW, finalH);
-        targetCtx.drawImage(workCanvas, 0, 0, finalW, finalH);
-
-        if (t > 0.02 && pixelLevel !== "low") {
-          const zhmyhPixelMin = {
-            low: 1.0,
-            medium: isFullDisaster ? 0.15 : 0.22,
-            high: isFullDisaster ? 0.045 : 0.065
-          }[pixelLevel];
-          const blockFactor = Math.max(zhmyhPixelMin, 1 - Math.pow(t, 0.9) * (1 - zhmyhPixelMin));
-          applyPixelBlockPass(targetCanvas, targetCtx, finalW, finalH, blockFactor);
+      if (mode === "pixel") {
+        targetC.width = comp.width; targetC.height = comp.height;
+        targetCtx.imageSmoothingEnabled = true; targetCtx.drawImage(comp, 0, 0);
+        if (t > 0.01) {
+          const minS = { low: ext ? 0.14 : 0.18, med: ext ? 0.05 : 0.075, high: ext ? 0.018 : 0.026 }[pixLvl];
+          pixelatePass(targetC, targetCtx, comp.width, comp.height, Math.max(minS, 1 - Math.pow(t, 0.75) * (1 - minS)));
         }
         return;
       }
 
-      // РЕЖИМ 4: "Сжатие"
-      if (currentMode === "squeeze") {
-        const outerStretchX = isFullDisaster ? 0.68 : (1 - t * 0.22);
-        const finalW = Math.max(50, Math.round(composed.width * outerStretchX));
-        const finalH = composed.height;
+      const stX = (mode === "potato" || mode === "clean") ? (ext ? cfg.sqX : 1 - t * (1 - cfg.sqX - 0.12)) : (mode === "squeeze" ? (ext ? 0.72 : 1 - t * 0.2) : 1);
+      const stY = (mode === "potato" || mode === "clean") ? (ext ? cfg.stY : 1 + t * (cfg.stY - 1) * 0.55) : 1;
+      const fw = Math.max(50, Math.round(comp.width * stX));
+      const fh = Math.max(50, Math.round(comp.height * stY));
 
-        const maxSide = Math.max(finalW, finalH);
-        const scale = maxSide > 650 ? (650 / maxSide) : 1.0;
-
-        const workW = Math.max(32, Math.round(finalW * scale));
-        const workH = Math.max(32, Math.round(finalH * scale));
-
-        const workCanvas = document.createElement("canvas");
-        workCanvas.width = workW;
-        workCanvas.height = workH;
-        const wCtx = workCanvas.getContext("2d");
-        wCtx.drawImage(composed, 0, 0, workW, workH);
-
-        if (t > 0.01 || isFullDisaster) {
-          const rawData = wCtx.getImageData(0, 0, workW, workH);
-          const squeezed = warpSqueezeAll(rawData, workW, workH, t, isFullDisaster);
-          wCtx.putImageData(squeezed, 0, 0);
-        }
-
-        targetCanvas.width = finalW;
-        targetCanvas.height = finalH;
-        targetCtx.imageSmoothingEnabled = true;
-        targetCtx.imageSmoothingQuality = "high";
-        targetCtx.clearRect(0, 0, finalW, finalH);
-        targetCtx.drawImage(workCanvas, 0, 0, finalW, finalH);
-
-        if (t > 0.02 && pixelLevel !== "low") {
-          const squeezePixelMin = {
-            low: 1.0,
-            medium: isFullDisaster ? 0.16 : 0.22,
-            high: isFullDisaster ? 0.05 : 0.07
-          }[pixelLevel];
-          const blockFactor = Math.max(squeezePixelMin, 1 - Math.pow(t, 0.9) * (1 - squeezePixelMin));
-          applyPixelBlockPass(targetCanvas, targetCtx, finalW, finalH, blockFactor);
-        }
-        return;
+      let sc = Math.max(fw, fh) > 600 ? 600 / Math.max(fw, fh) : 1;
+      if (mode === "potato") {
+        const minW = { low: 0.42, med: 0.16, high: 0.07 }[pixLvl];
+        sc = ext ? minW : Math.max(minW + 0.03, 1 - Math.pow(t, 1.15) * { low: 0.45, med: 0.78, high: 0.91 }[pixLvl]);
       }
 
-      // РЕЖИМЫ 1 ("potato") и 3 ("warp_clean")
-      const stretchX = isFullDisaster ? cfg.squeezeXFactor : (1 - t * (1 - cfg.squeezeXFactor - 0.12));
-      const stretchY = isFullDisaster ? cfg.stretchYFactor : (1 + t * (cfg.stretchYFactor - 1) * 0.55);
+      const ww = Math.max(24, Math.round(fw * sc)), wh = Math.max(24, Math.round(fh * sc));
+      const wc = document.createElement("canvas"); wc.width = ww; wc.height = wh;
+      const wx = wc.getContext("2d"); wx.drawImage(comp, 0, 0, ww, wh);
 
-      const finalW = Math.max(50, Math.round(composed.width * stretchX));
-      const finalH = Math.max(50, Math.round(composed.height * stretchY));
+      if (t > 0.01 || ext) wx.putImageData(warpPixels(wx.getImageData(0, 0, ww, wh), ww, wh, t, ext), 0, 0);
 
-      let scale;
-      if (currentMode === "warp_clean") {
-        const maxSide = Math.max(finalW, finalH);
-        scale = maxSide > 650 ? (650 / maxSide) : 1.0;
-      } else {
-        const levelReduce = { low: 0.45, medium: 0.78, high: 0.91 }[pixelLevel];
-        const minWorkScale = { low: 0.42, medium: 0.16, high: 0.07 }[pixelLevel];
-        scale = isFullDisaster
-          ? minWorkScale
-          : Math.max(minWorkScale + 0.03, 1 - Math.pow(t, 1.15) * levelReduce);
-      }
-
-      const workW = Math.max(24, Math.round(finalW * scale));
-      const workH = Math.max(24, Math.round(finalH * scale));
-
-      const workCanvas = document.createElement("canvas");
-      workCanvas.width = workW;
-      workCanvas.height = workH;
-      const wCtx = workCanvas.getContext("2d");
-      wCtx.drawImage(composed, 0, 0, workW, workH);
-
-      if (t > 0.01 || isFullDisaster) {
-        const rawData = wCtx.getImageData(0, 0, workW, workH);
-        const warped = warpTriangularRandom(rawData, workW, workH, t, isFullDisaster);
-        wCtx.putImageData(warped, 0, 0);
-      }
-
-      targetCanvas.width = finalW;
-      targetCanvas.height = finalH;
-
-      if (currentMode === "warp_clean") {
-        targetCtx.imageSmoothingEnabled = true;
-        targetCtx.imageSmoothingQuality = "high";
-        targetCtx.clearRect(0, 0, finalW, finalH);
-        targetCtx.drawImage(workCanvas, 0, 0, finalW, finalH);
-
-        if (t > 0.02) {
-          const cleanPixelMin = {
-            low: isFullDisaster ? 0.35 : 0.45,
-            medium: isFullDisaster ? 0.12 : 0.16,
-            high: isFullDisaster ? 0.04 : 0.06
-          }[pixelLevel];
-          const blockFactor = Math.max(cleanPixelMin, 1 - Math.pow(t, 0.85) * (1 - cleanPixelMin));
-          applyPixelBlockPass(targetCanvas, targetCtx, finalW, finalH, blockFactor);
-        }
-        return;
-      }
-
-      if (t > 0.05 || isFullDisaster) {
-        const jpegQualityMap = {
-          low: isFullDisaster ? 0.18 : Math.max(0.22, 0.90 - t * 0.65),
-          medium: isFullDisaster ? 0.01 : Math.max(0.02, 0.85 - t * 0.83),
-          high: isFullDisaster ? 0.005 : Math.max(0.01, 0.70 - t * 0.69)
-        };
-        const quality = jpegQualityMap[pixelLevel];
-        const dataUrl = workCanvas.toDataURL("image/jpeg", quality);
-        const compressedImg = new Image();
-
-        compressedImg.onload = () => {
-          targetCtx.imageSmoothingEnabled = pixelLevel !== "high";
-          targetCtx.imageSmoothingQuality = "low";
+      targetC.width = fw; targetC.height = fh;
+      if (mode === "potato" && (t > 0.05 || ext)) {
+        const q = { low: ext ? 0.18 : Math.max(0.22, 0.9 - t * 0.65), med: ext ? 0.01 : Math.max(0.02, 0.85 - t * 0.83), high: ext ? 0.005 : Math.max(0.01, 0.7 - t * 0.69) }[pixLvl];
+        const im = new Image();
+        im.onload = () => {
+          targetCtx.imageSmoothingEnabled = pixLvl !== "high";
           targetCtx.filter = `contrast(${105 + t * 40}%) saturate(${105 + t * 32}%)`;
-          targetCtx.clearRect(0, 0, finalW, finalH);
-          targetCtx.drawImage(compressedImg, 0, 0, finalW, finalH);
+          targetCtx.drawImage(im, 0, 0, fw, fh);
           targetCtx.filter = "none";
         };
-        compressedImg.src = dataUrl;
+        im.src = wc.toDataURL("image/jpeg", q);
       } else {
         targetCtx.imageSmoothingEnabled = true;
-        targetCtx.clearRect(0, 0, finalW, finalH);
-        targetCtx.drawImage(workCanvas, 0, 0, finalW, finalH);
+        targetCtx.drawImage(wc, 0, 0, fw, fh);
+        if (t > 0.02 && pixLvl !== "low") {
+          const pMin = { low: 1, med: ext ? 0.14 : 0.2, high: ext ? 0.04 : 0.065 }[pixLvl];
+          pixelatePass(targetC, targetCtx, fw, fh, Math.max(pMin, 1 - Math.pow(t, 0.88) * (1 - pMin)));
+        }
       }
     }
 
-    function updateStatusText() {
-      const val = parseInt(slider.value, 10);
-      if (currentMode === "pixel") {
-        rightSliderLabel.textContent = "8-bit";
-        statusText.textContent = `${val}% pixelated`;
-      } else if (currentMode === "warp_clean") {
-        rightSliderLabel.textContent = "Warped";
-        statusText.textContent = `${val}% warped`;
-      } else if (currentMode === "squeeze") {
-        rightSliderLabel.textContent = "Squeezed";
-        statusText.textContent = `${val}% squeezed`;
-      } else if (currentMode === "zhmyh") {
-        rightSliderLabel.textContent = "Жмых";
-        statusText.textContent = `${val}% жмыхнуто`;
-      } else {
-        rightSliderLabel.textContent = "Potato";
-        statusText.textContent = `${val}% destroyed`;
-      }
+    function update() {
+      const v = sliderValue("slider");
+      const labels = { pixel: ["8-bit", "pixelated"], clean: ["Warped", "warped"], squeeze: ["Squeezed", "сжато"], zhmyh: ["Жмых", "жмыхнуто"], potato: ["Potato", "destroyed"] };
+      rLbl.textContent = labels[mode][0];
+      statusTxt.textContent = `${v}% ${labels[mode][1]}`;
+      if (!srcImg) return;
+      renderTo(pCanvas, pCtx, v, false);
+      if (isDis) renderTo(dCanvas, dCtx, 100, true);
     }
 
-    function renderOnce() {
-      updateStatusText();
-      if (!sourceImg) return;
-      const val = parseInt(slider.value, 10);
-      applyEffect(previewCanvas, ctx, val, false);
-      if (isDisasterMode) {
-        applyEffect(disasterCanvas, dCtx, 100, true);
-      }
-    }
-
-    topTextInput.addEventListener("input", renderOnce);
-    bottomTextInput.addEventListener("input", renderOnce);
-    fontSelect.addEventListener("change", renderOnce);
-    fontSizeSlider.addEventListener("input", renderOnce);
-
-    colorDots.forEach((dot) => {
-      dot.addEventListener("click", () => {
-        colorDots.forEach((d) => d.classList.remove("active"));
-        dot.classList.add("active");
-        textColor = dot.dataset.color;
-        renderOnce();
-      });
-    });
-
-    modeTabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        modeTabs.forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        currentMode = tab.dataset.mode;
-        renderOnce();
-      });
-    });
-
-    pixelTabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        pixelTabs.forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        pixelLevel = tab.dataset.level;
-        renderOnce();
-      });
-    });
-
-    function openDisaster() {
-      if (!sourceImg) {
-        fileInput.click();
-        return;
-      }
-      if (currentMode !== "pixel") {
-        generateRandomWarp();
-      }
-      isDisasterMode = true;
-      disasterOverlay.classList.add("active");
-      applyEffect(disasterCanvas, dCtx, 100, true);
-    }
-
-    function downloadCanvasImage(canvas, filename) {
-      if (!sourceImg) return;
-      const link = document.createElement("a");
-      link.download = filename;
-      const mime = currentMode === "potato" ? "image/jpeg" : "image/png";
-      link.href = canvas.toDataURL(mime, 0.85);
-      link.click();
-    }
-
-    uploadBtn.addEventListener("click", () => fileInput.click());
-
-    fileInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          sourceImg = img;
-          generateRandomWarp();
-          placeholderText.style.display = "none";
-          previewCanvas.style.display = "block";
-          previewFrame.classList.add("has-image");
-          if (parseInt(slider.value, 10) === 0) {
-            slider.value = 91;
-          }
-          renderOnce();
+    document.getElementById("upBtn").onclick = () => document.getElementById("fileInp").click();
+    document.getElementById("fileInp").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const im = new Image();
+        im.onload = () => {
+          srcImg = im; genCfg();
+          document.getElementById("phText").style.display = "none";
+          pCanvas.style.display = "block";
+          document.getElementById("frame").classList.add("has");
+          if (sliderValue("slider") === 0) slider.value = 91;
+          update();
         };
-        img.src = ev.target.result;
+        im.src = ev.target.result;
       };
-      reader.readAsDataURL(file);
+      r.readAsDataURL(f);
+    };
+
+    document.querySelectorAll("#modeTabs .tab").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#modeTabs .tab").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); mode = b.dataset.m; update();
+    });
+    document.querySelectorAll("#pixTabs .tab").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#pixTabs .tab").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); pixLvl = b.dataset.p; update();
+    });
+    document.querySelectorAll("#colorDots .dot").forEach(d => d.onclick = () => {
+      document.querySelectorAll("#colorDots .dot").forEach(x => x.classList.remove("active"));
+      d.classList.add("active"); txtColor = d.dataset.c; update();
     });
 
-    slider.addEventListener("input", renderOnce);
+    ["topTxt", "botTxt", "szSlider", "slider"].forEach(id => document.getElementById(id).oninput = update);
+    document.getElementById("fontSel").onchange = update;
+    document.getElementById("randBtn").onclick = () => { if (!srcImg) return; genCfg(); if (sliderValue("slider") < 30) slider.value = 91; update(); };
+    document.getElementById("rstBtn").onclick = () => { genCfg(); slider.value = 0; update(); };
 
-    randomWarpBtn.addEventListener("click", () => {
-      if (!sourceImg) return;
-      generateRandomWarp();
-      if (parseInt(slider.value, 10) < 30) {
-        slider.value = 91;
-      }
-      renderOnce();
-    });
+    const openDis = () => { if (!srcImg) { document.getElementById("fileInp").click(); return; } genCfg(); isDis = true; document.getElementById("overlay").classList.add("active"); renderTo(dCanvas, dCtx, 100, true); };
+    document.getElementById("frame").onclick = openDis;
+    document.getElementById("disBtn").onclick = openDis;
+    document.getElementById("undoBtn").onclick = () => { isDis = false; document.getElementById("overlay").classList.remove("active"); update(); };
+    document.getElementById("newRandBtn").onclick = () => { genCfg(); renderTo(dCanvas, dCtx, 100, true); };
 
-    previewFrame.addEventListener("click", openDisaster);
-    disasterOpenBtn.addEventListener("click", openDisaster);
+    dCanvas.onclick = e => {
+      if (mode === "pixel") return;
+      const rc = dCanvas.getBoundingClientRect();
+      const nx = (e.clientX - rc.left) / rc.width, ny = (e.clientY - rc.top) / rc.height;
+      if (mode === "squeeze") { cfg.pinchX = nx; cfg.pinchY = ny; }
+      else if (mode === "zhmyh") { cfg.zhmyhNodes.push({ nx, ny, rx: 0.35, ry: 0.35, pullX: rnd(-0.4, 0.4), pullY: rnd(-0.4, 0.4) }); if (cfg.zhmyhNodes.length > 10) cfg.zhmyhNodes.shift(); }
+      else { cfg.bulges.push({ nx, ny, r: 0.38, p: 1.1 }); if (cfg.bulges.length > 9) cfg.bulges.shift(); }
+      renderTo(dCanvas, dCtx, 100, true);
+    };
 
-    disasterCanvas.addEventListener("click", (e) => {
-      if (currentMode === "pixel") return;
-      const rect = disasterCanvas.getBoundingClientRect();
-      const nx = (e.clientX - rect.left) / rect.width;
-      const ny = (e.clientY - rect.top) / rect.height;
-
-      if (currentMode === "squeeze") {
-        warpConfig.pinchCenterX = nx;
-        warpConfig.pinchCenterY = ny;
-      } else {
-        warpConfig.bulges.push({
-          nx: nx,
-          ny: ny,
-          r: randRange(0.30, 0.48),
-          power: randRange(0.80, 1.25)
-        });
-        if (warpConfig.bulges.length > 9) warpConfig.bulges.shift();
-      }
-      applyEffect(disasterCanvas, dCtx, 100, true);
-    });
-
-    newRandomDisasterBtn.addEventListener("click", () => {
-      generateRandomWarp();
-      applyEffect(disasterCanvas, dCtx, 100, true);
-    });
-
-    undoDisasterBtn.addEventListener("click", () => {
-      isDisasterMode = false;
-      disasterOverlay.classList.remove("active");
-      renderOnce();
-    });
-
-    saveBtn.addEventListener("click", () => {
-      const ext = currentMode === "potato" ? "jpg" : "png";
-      downloadCanvasImage(previewCanvas, `${currentMode}_${pixelLevel}_${slider.value}pct.${ext}`);
-    });
-
-    savePotatoBtn.addEventListener("click", () => {
-      const ext = currentMode === "potato" ? "jpg" : "png";
-      downloadCanvasImage(disasterCanvas, `${currentMode}_${pixelLevel}_disaster.${ext}`);
-    });
-
-    resetBtn.addEventListener("click", () => {
-      generateRandomWarp();
-      slider.value = 0;
-      renderOnce();
-    });
+    const dl = (c, name) => { if (!srcImg) return; const a = document.createElement("a"); a.download = name; a.href = c.toDataURL(mode === "potato" ? "image/jpeg" : "image/png", 0.85); a.click(); };
+    document.getElementById("saveBtn").onclick = () => dl(pCanvas, `${mode}_${sliderValue("slider")}pct.${mode === "potato" ? "jpg" : "png"}`);
+    document.getElementById("saveDisBtn").onclick = () => dl(dCanvas, `${mode}_disaster.${mode === "potato" ? "jpg" : "png"}`);
   </script>
 </body>
 </html>
